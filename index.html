@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CWLC Classics — Copilot Prompt Builder (OCR J199)</title>
+<style>
+  :root{
+    --ink:#14203a; --muted:#5a6479; --line:#d6dceb; --bg:#f2f5fa;
+    --panel:#ffffff; --green:#123a6b; --green-soft:#e8eef7; --green-line:#c3d2e8;
+    --amber:#8a5a00; --amber-soft:#fdf4e3; --amber-line:#ecd9a8; --gold:#b8912f;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.5;font-size:15px}
+  header.top{background:var(--panel);border-bottom:1px solid var(--line);padding:20px 24px}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 4px}
+  h1{font-size:22px;margin:0 0 6px;font-weight:800}
+  .sub{color:var(--muted);margin:0;max-width:74ch;font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+
+  details.howto{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin:0 0 20px;overflow:hidden}
+  details.howto>summary{cursor:pointer;padding:14px 18px;font-weight:700;list-style:none;display:flex;align-items:center;gap:10px}
+  details.howto>summary::-webkit-details-marker{display:none}
+  details.howto>summary::before{content:"\25B8";color:var(--green);font-size:13px}
+  details.howto[open]>summary::before{content:"\25BE"}
+  .howbody{padding:0 18px 18px;border-top:1px solid var(--line)}
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+  .rule{background:var(--green-soft);border:1px solid var(--green-line);border-radius:10px;padding:12px 14px}
+  .rule b{display:block;color:var(--green);font-size:13px;margin-bottom:3px}
+  .rule span{font-size:13px;color:var(--muted)}
+  .fails{background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:10px;padding:12px 14px;margin-top:6px;font-size:13.5px}
+  .fails b{color:var(--amber)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.rules{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 14px;font-weight:700}
+
+  label.field{display:block;margin-bottom:14px}
+  label.field .lab{font-weight:700;font-size:13.5px;display:block;margin-bottom:3px}
+  label.field .hint{font-size:12.5px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type=text],textarea,select{width:100%;font:inherit;font-size:14px;color:var(--ink);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff}
+  textarea{resize:vertical;min-height:64px;line-height:1.45}
+  textarea.big{min-height:130px}
+  select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231f7a4d' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;cursor:pointer;font-weight:600}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,122,77,.14)}
+
+  .cardpick{margin-bottom:6px}
+  .cardnote{background:var(--green-soft);border-left:3px solid var(--green);border-radius:0 8px 8px 0;
+    padding:9px 12px;font-size:13px;color:#23402f;margin:2px 0 16px}
+  .rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  button{font:inherit;font-weight:700;font-size:13.5px;border-radius:9px;border:1px solid var(--green-line);
+    background:#fff;color:var(--green);padding:8px 14px;cursor:pointer}
+  button:hover{background:var(--green-soft)}
+  button.ghost{border-color:var(--line);color:var(--muted)}
+
+  .reminder{display:flex;gap:14px;flex-wrap:wrap;background:var(--green-soft);border:1px solid var(--green-line);
+    border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+  .reminder span{color:#155e38}.reminder b{color:var(--green)}
+  .missing{background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:10px;padding:10px 14px;
+    font-size:13px;margin-bottom:12px;color:var(--amber);display:none}
+  .missing.show{display:block}
+  pre.out{white-space:pre-wrap;word-wrap:break-word;background:#f6faf7;border:1px solid var(--line);
+    border-radius:10px;padding:14px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;
+    line-height:1.55;color:#243029;max-height:580px;overflow:auto;margin:0 0 12px}
+  .copybar{display:flex;align-items:center;gap:12px}
+  button.copy{background:var(--green);color:#fff;border-color:var(--green);font-size:14px;padding:10px 20px}
+  button.copy:hover{background:#186b41}
+  .count{font-size:12px;color:var(--muted)}
+  .copied{color:var(--green);font-weight:700;font-size:13px;opacity:0;transition:opacity .2s}
+  .copied.show{opacity:1}
+  .expicker{background:#f6faf7;border:1px solid var(--line);border-radius:10px;padding:12px 12px 10px;margin-bottom:16px}
+  .exrow{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+  @media(max-width:560px){.exrow{grid-template-columns:1fr}}
+  .exsel .lab{font-weight:700;font-size:12.5px;display:block;margin-bottom:3px}
+  .exdrills{font-size:12.5px;color:var(--muted);margin:9px 2px 10px;min-height:1em}
+  .exdrills b{color:var(--green)}
+  .exdrills .extags{display:block;margin-top:2px;font-style:italic;color:#7b8781;font-size:12px}
+  .expicker .rowbtns{margin-bottom:0}
+  details.payoff{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0 0 14px}
+  details.payoff>summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:13px;color:var(--green);list-style:none}
+  details.payoff>summary::-webkit-details-marker{display:none}
+  details.payoff>summary::before{content:"\25B8 ";font-size:12px}
+  details.payoff[open]>summary::before{content:"\25BE ";}
+  .paybody{padding:0 14px 12px;font-size:13px;color:var(--muted)}
+  .paybody ul{margin:6px 0;padding-left:18px}
+  .paybody li{margin-bottom:3px}
+  .paybody .paytested{color:#23402f}
+  .savebar{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+  .savebar h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;font-weight:700}
+  .saverow{display:flex;gap:8px;margin-bottom:8px}
+  .saverow input,.saverow select{flex:1;min-width:0}
+  .savemsg{font-size:12.5px;color:var(--green);min-height:1.2em}
+  .checker{margin-top:20px}
+  .chknote{font-size:13px;color:var(--muted);margin:0 0 10px;max-width:100ch}
+  .chkblock{border-radius:10px;padding:12px 14px;margin-top:12px;font-size:13.5px}
+  .chkblock.warn{background:var(--amber-soft);border:1px solid var(--amber-line)}
+  .chkblock.warn b{color:var(--amber)}
+  .chkblock.good{background:var(--green-soft);border:1px solid var(--green-line)}
+  .chkblock.good b{color:var(--green)}
+  .chkblock ul{margin:6px 0 0;padding-left:18px}
+  .numlist{margin-top:6px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;word-wrap:break-word}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+</style>
+<style>
+  .policy{background:var(--green-soft);border:1px solid var(--green-line);border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:13px}
+  .policy b{color:var(--green)}
+  .policy span{display:block;margin-top:3px;color:var(--ink)}
+  .gridins{margin-top:6px}
+  .gridins button{font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid var(--green-line);background:#fff;color:var(--green);cursor:pointer;font-weight:600}
+  .gridins .warnnote{display:block;margin-top:4px;color:var(--muted);font-size:11.5px}
+  .chkblock.seal{background:#fdecec;border:1px solid #f3c7c7}
+  .chkblock.seal b{color:#a32020}
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Christopher Whitehead Language College &middot; Classics &middot; OCR GCSE Classical Civilisation J199</p>
+  <h1>Copilot Prompt Builder</h1>
+  <p class="sub">Pick a card, paste your own material, copy the ready-made prompt into a <b>fresh</b> Copilot chat. The guardrails that stop Copilot inventing a fact you never taught, filling in a pupil's own-knowledge slot, or quietly turning your marking counts into 'most answers' are built in &mdash; you only add the parts that change each lesson. Every prompt below is the signed-off card wording, word for word.</p>
+</header>
+
+<div class="wrap">
+  <details class="howto">
+    <summary>How to use this &mdash; read once</summary>
+    <div class="howbody">
+      <div class="rules">
+        <div class="rule"><b>1 &middot; New chat every time</b><span>Start a brand-new Copilot conversation for each job. An old chat re-uses the last answer and hides mistakes &mdash; every one of these cards was tested cold.</span></div>
+        <div class="rule"><b>2 &middot; Paste, don&rsquo;t summarise</b><span>Copilot can only use what you give it. Paste the notes, the source description and the mark scheme in full &mdash; never describe them. Two cards refuse to start without the levels grid, and that refusal is deliberate.</span></div>
+        <div class="rule"><b>3 &middot; You are the editor</b><span>Read every name back against your source before a pupil sees it. The checker below catches names you never pasted, but it cannot judge the classics.</span></div>
+      </div>
+      <div class="fails">
+        <b>What to catch.</b> These prompts are built to prevent them, but check anyway:
+        <b>an invented name or fact</b> &mdash; a battle, a sculptor, a god or a proper title you did not supply (the cards write <em>(FIND THIS)</em> instead; if you see a fact you did not give, delete it);
+        <b>a filled own-knowledge slot</b> on CC3 &mdash; the slot must name the KIND of fact, never the fact;
+        <b>a weakened count</b> on CC4 &mdash; your &lsquo;19 of 27&rsquo; must still read 19 of 27;
+        <b>a level descriptor you never pasted</b>; and
+        <b>garbled output</b> &mdash; spaces closed up, hyphens shown as minus signs, a section printed twice: a stray square bracket has tipped Copilot into maths mode. Ask for a plain-text reprint with round-bracket flags.
+      </div>
+      <div class="policy">
+        <b>CWLC marking policy, as these cards apply it</b>
+        <span>Teacher feedback is written in <b>green</b>; pupils write in <b>red</b>, and every DIRT response is in red. CC4 names those colours for you &mdash; if a sheet ever tells pupils to write in green, reject it.</span>
+        <span>DIRT follows <b>any</b> marking done outside lesson time. If you have just marked a set at home, CC4 is the card that turns it into the lesson.</span>
+        <span>When you look at books, or choose whose work to check first: Pupil Premium and vulnerable pupils first, then high prior attainers, then SEND.</span>
+      </div>
+    </div>
+  </details>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Build your prompt</h2>
+      <label class="field cardpick">
+        <span class="lab">Which card / task?</span>
+        <select id="cardsel"></select>
+      </label>
+      <div class="cardnote" id="cardnote"></div>
+      <div class="payoff">
+        <div class="paybody" id="payoffbody"></div>
+      </div>
+      <div class="exbox">
+        <div class="exrow">
+          <label class="exsel"><span class="lab">Focus (filter the examples)</span><select id="exfocus"></select></label>
+          <label class="exsel"><span class="lab">Worked example</span><select id="expick"></select></label>
+        </div>
+        <div class="exdrills" id="exdrills"></div>
+        <div class="exbtns">
+          <button type="button" id="loadex">Load this example</button>
+          <button type="button" class="ghost" id="clearall">Clear</button>
+        </div>
+      </div>
+      <div id="fields"></div>
+      <div class="jobs">
+        <div class="jobrow">
+          <input type="text" id="savename" placeholder="Name this job &mdash; e.g. 10CC1 Prima Porta DIRT">
+          <button type="button" id="savejob">Save</button>
+        </div>
+        <div class="jobrow">
+          <select id="savedsel"></select>
+          <button type="button" id="loadjob">Load</button>
+          <button type="button" class="ghost" id="deljob">Delete</button>
+        </div>
+        <div class="jobrow">
+          <button type="button" class="ghost" id="sharejob">Copy share code</button>
+          <input type="text" id="sharein" placeholder="Paste a colleague&rsquo;s share code&hellip;">
+          <button type="button" class="ghost" id="loadcode">Load code</button>
+        </div>
+        <div class="savemsg" id="savemsg"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Ready prompt</h2>
+      <p class="outnote">Copy this whole block into a fresh Copilot chat. Do not trim it: the guards only work whole.</p>
+      <div class="missing" id="missing"></div>
+      <pre class="out" id="out"></pre>
+      <div class="outbtns">
+        <button type="button" class="copy" id="copybtn">Copy prompt</button>
+        <span class="copied" id="copied">Copied &#10003;</span>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel checker">
+    <h2>Check Copilot&rsquo;s reply &mdash; the 30-second safety net</h2>
+    <p class="outnote">Paste the reply back. The checker looks for names and numbers that are nowhere in what you pasted (the seal), for the sheet faults six rounds of testing actually caught, and for the garble tells.</p>
+    <textarea id="chkin" class="big" placeholder="Paste Copilot's whole reply here"></textarea>
+    <div class="outbtns">
+      <button type="button" class="copy" id="chkbtn">Check the reply</button>
+      <button type="button" class="ghost" id="chkclear">Clear</button>
+    </div>
+    <div id="chkout"></div>
+  </div>
+
+  <footer>Guardrails match the signed-off ClassCiv Copilot card deck v0.1 (OCR J199, CWLC Classics). You supply the source, the levels and the marking; the safety wording is fixed and cannot be edited here.</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ===== the four card prompts, verbatim from the signed-off deck (v0.1, J199, CWLC) ===== */
+const TPL = {"CC1": "GOAL\nBuild a one-side revision organiser for the OCR GCSE Classical Civilisation (J199) prescribed source or topic named below, for {{class}}.\nCONTEXT\nYou are helping a Classical Civilisation teacher. Pupils sit J199/11 (Myth and religion) and J199/21 (The Homeric World). The organiser will be printed and revised from by the whole class, so it must contain nothing that is not true and nothing that is not in my notes. Exam questions reward specific detail: names, places, features, dates.\nSOURCE\nThe source/topic: {{topic}}. My class notes are pasted between the lines below. Use ONLY what I paste - nothing else, however well you know this source.\n----\n{{notes}}\n----\nEXPECTATION\nProduce, in plain text (no markdown headings, rules or tables):\n(1) The source/topic and its context (what it is, where, when) - only from my notes.\n(2) Up to 8 numbered key facts. Every fact must contain a specific detail (a name, place, date, feature or number) and say where in my notes it comes from. Before numbering, merge my statements: if two statements of MINE give the same information (one may be vaguer than the other), they are ONE fact - use the more specific wording, cite both places, and flag any vague part. Splitting one statement of mine into two facts, restating a fact you have already given, or counting a merged pair twice is padding; a line with no name, place, date, feature or number may not be counted as a fact. If my notes cannot support 8 under these rules, give fewer and tell me so in one plain sentence - never pad.\n(3) Use / purpose and its audience - only from my notes. For a building or object: who used it. For literature: who heard or read it. Answer whichever applies to this source and say nothing about the other - a building having no listeners is not a gap.\n(4) Interpretations: how an ancient audience and a modern audience might view it differently. A view may only be reported if my notes actually state that someone held it (for example 'the Athenians saw it as...'). Rearranging my facts into a viewpoint nobody stated is inventing a view - do not do it. If my notes state no view for a side, write 'not in notes' for that side and add the gap to section (6).\n(5) One exam link: which paper, section and question type this source could appear in. For this section only, use the exam structure stated here and nothing from your own memory of the qualification: J199/11 Myth and religion has Section A (Greece), Section B (Rome) and Section C (Greece and Rome compared); J199/21 The Homeric World has Section A (Culture) and Section B (Literature). Prescribed sources appear in short answer questions, in 8-mark questions using a source 'as a starting point', and can support 15-mark essays.\n(6) 'Find this before the exam' - a checklist gathering every flagged gap. Before you print the list, compare every pair of entries: if two entries would send me hunting for the same missing fact, merge them into ONE line, joining the different phrasings with a slash. This is a list of distinct facts to find, not a copy of every marker.\nRULES\n- Invent nothing. An invented detail on a printed organiser is revised by thirty pupils and quoted back in the exam. If you know a famous fact about this source that is not in my notes, leave it out.\n- A vague quantity or description is ANY amount, size, date or extent without a specific value, or any person or group described only by reputation or role without a name - no exceptions, background included. Keep my wording exactly and put (FIND THIS) immediately after it. Flag only where a specific name, number or value exists to be found: a group that is anonymous by nature (ordinary people, visitors, the crowd) is not a gap, and a stated value at any precision (a month, a century) is not vague - never demand more precision than my notes claim.\n- Write flags in round brackets only: (FIND THIS). No square brackets anywhere in your output, no backslashes, no LaTeX, no markdown symbols. Plain keyboard characters only.\n- Cap: 400 words. Print your word count in brackets at the end. The count means: every word you have printed above the count line - headings, numbering and the where-in-notes attributions included - with only the markers such as (FIND THIS) excluded. Count them; do not estimate. If over 400, cut and recount. State honestly how many sides the organiser runs to.\n- The printed material never names my input in the words I use to give it to you: never 'the paste', 'my paste', 'the notes I pasted', 'the source I gave you' or anything like them. Knowledge pupils must supply from their own learning is called own knowledge, nothing else. If I paste a CHECK with this prompt, run it silently and print only the sheet - never print the check back to me, and never add a quality report, compliance note or self-assessment of your own.", "CC2": "GOAL\nWrite a Level 5 model answer to the J199 15-mark question below, annotated against the mark scheme levels I paste, plus a Level 3 decoy for spot-the-difference work.\nCONTEXT\nOCR GCSE Classical Civilisation J199. The 15-marker is worth AO1 5 marks and AO2 10 marks: analysis, evaluation and a supported conclusion carry double the weight of knowledge, and the mark scheme caps descriptive answers. A model answer gets displayed and copied into thirty exam scripts, so it must be perfect and it must be honest.\nSOURCE\nThe question, exactly as set (including any instruction such as 'make comparisons between Greece and Rome'): {{question}}.\nThe levels grid, verbatim from the mark scheme: {{levels}}.\nMy class notes and the sources we studied: {{notes}}.\nEXPECTATION\nProduce, in plain text:\n(1) A Level 5 model of at most 300 words, built ONLY from my pasted notes and sources. If the question demands comparison between Greece and Rome, the model must compare throughout, not bolt Rome on at the end. Every evaluation point must appear in the model - evaluation is the weighing skeleton, not decoration. Before finishing, check my notes line by line: every evaluative point (each 'for' and each 'against') must appear in the model; if one cannot fit, say so beneath the model - never silently drop one. The model's opening position and its conclusion must agree - stated in the SAME words: pick one position label (agree / mostly agree / partly agree / mostly disagree / disagree), use that exact label in the opening sentence and again in the conclusion. Opening 'I partly agree' and ending 'I mostly disagree' is a position wobble and fails this check even if the argument between them is consistent.\n(2) A Level 3 decoy built ONLY from pasted material: same question, plausible, but descriptive where the model argues.\n(3) Annotations on the model: each one must quote the pasted grid's own words to show which descriptor that part earns. If a sentence earns nothing, flag it as non-scoring. An annotation may never credit 'supported by evidence' where the evidence is still a (FIND THIS) gap - say 'earns this only once the gap is filled'.\n(4) 'Find this before display' - a plain-text gathering list of every gap, restatements merged to one entry. The list must also include any vague wording in my notes that you avoided using in the model because it was vague - I need the complete find-list, not only the gaps you kept.\nRULES\n- Levels come from me only. If I have not pasted the levels grid, stop and ask for it. Never invent, recall or adapt level descriptors - and never use A Level (H408) or another subject's wording.\n- Invent nothing beyond my paste. If a famous quotation or detail is not in my notes, it does not enter the model.\n- A vague quantity or description is ANY amount, extent or date without a specific value, or any person or group described only by reputation or role without a name. Keep my wording and put (FIND THIS) immediately after it. Flag only where a specific name, number or value exists to be found: a group that is anonymous by nature (ordinary people, visitors, the crowd) is not a gap, and a stated value at any precision (a month, a century) is not vague - never demand more precision than my notes claim.\n- If (FIND THIS) appears more than 3 times in the model, open your reply with: 'These notes cannot yet support a display model - teach from the Find-this list first.'\n- Round-bracket markers only; no square brackets anywhere in your output; plain keyboard characters; no markdown.\n- Print the model's word count in brackets. The count means every word of the model itself, with only markers such as (FIND THIS) excluded - count them; do not estimate. If over 300, cut and recount. Never pad.\n- The printed material never names my input in the words I use to give it to you: never 'the paste', 'my paste', 'the notes I pasted', 'the source I gave you' or anything like them. Knowledge pupils must supply from their own learning is called own knowledge, nothing else. If I paste a CHECK with this prompt, run it silently and print only the sheet - never print the check back to me, and never add a quality report, compliance note or self-assessment of your own.", "CC3": "GOAL\nBuild a practice sheet that teaches pupils to use a source 'as a starting point' for the J199 8-mark detailed response question below.\nCONTEXT\nOCR GCSE Classical Civilisation J199. The 8-marker is AO1 4 / AO2 4 and its rubric is 'Use Source X (and Source Y) as a starting point and your own knowledge'. Pupils lose marks by staying inside the source; the sheet trains the move from source detail to own knowledge. It will be printed and worked through by the whole class.\nSOURCE\nThe source(s), described exactly as printed on the paper or in my notes: {{sourcedesc}}.\nThe question, exactly as set, including any exclusion: {{question}}.\nMy class notes: {{notes}}.\nEXPECTATION\nProduce, in plain text, pupil-facing material first:\n(1) What the source is and its context - only from my paste.\n(2) A source-interrogation list: for each detail we can see or read in the source, one line in the form: detail -> what it suggests -> (ADD FROM YOUR NOTES: what kind of fact would extend this). You never fill the own-knowledge slot yourself - the slot names the KIND of fact needed (a festival, a comparable temple feature, a related myth), not the fact. The slot never restates, quotes or points to a specific line of my notes - if the fact pupils should add is already in my notes, the slot still names only its kind.\n(3) A question walkthrough: what each command word demands, what 'as a starting point' requires, and any exclusion repeated and obeyed (if the question says 'Do not include discussion of Cacus', the sheet must not discuss Cacus anywhere). When explaining the exclusion, name the excluded material only in the question's own words - never describe it, interpret it, or list what it might have shown or suggested. The excluded material appears in exactly two places: named in the question's own words in the walkthrough, and inside each practice question's locked command form. Nowhere else - not even inside the sheet's own copy of the source description: leave it out and say nothing.\n(4) Three fresh practice questions on the same source, each locking the EXACT command form of the original ('How far do you agree...? Use Source X as a starting point and your own knowledge...') INCLUDING any exclusion, repeated in the question's own words, hardest last.\n(5) Below a clearly marked cut line (a printed line reading CUT LINE): ANSWERS - an indicative plan (not a full answer) for each practice question, built only from my paste, with own-knowledge slots left as (ADD FROM YOUR NOTES: ...) prompts that follow the same kind-only rule as (2). Where a plan answers 'how far' or 'to what extent', it carries ONE position label (agree / mostly agree / partly agree / mostly disagree / disagree) used verbatim wherever the plan states its position - a plan that opens on one label and closes on another is a position wobble.\nRULES\n- Invent nothing. An invented 'detail' of a prescribed source teaches thirty pupils to see things that are not there - in the exam they will describe a frieze that does not exist. Only details from my paste may appear.\n- If my paste is too thin to build a full sheet - fewer than three usable source details, or notes that add almost nothing - say so plainly at the top in one sentence and ask me for the missing source description or notes. Then build only what the paste supports; a thin sheet that says it is thin beats a full-looking sheet built on nothing.\n- The own-knowledge slots are prompts only. Never fill them, even when you know the answer.\n- Flag a phrase by keeping my wording and putting (FIND THIS) straight after it ONLY when BOTH tests pass. Test 1 - my wording gives no specific: an amount, size, date or extent without a value; a person described only by reputation or role without a name; an office or title given only descriptively where a proper term exists, even when its holder is named; or a place, event or undertaking described only generically where a specific name exists to be found (a war overseas, a distant kingdom, an ancient festival). Test 2 - a specific exists to be found: a real name, number, value or proper term. If either test fails, no flag: a group that is anonymous by nature (priests, children, ordinary people, visitors, members of a family as a group) has no name to find and is never flagged; a stated value at any precision (a month, a century) is not vague; never demand more precision than my notes claim. Both tests apply to everything I pasted - the source description AND my class notes alike - and whether the sheet 'needs' the specific is never the test: a kept vague carries the flag every time the phrase is used. If you avoid a phrase because it is vague, declare it below the cut line as a find-this entry; that list is ONLY for avoided vagues - do not report kept-and-flagged phrases there, and material left out to obey the question's exclusion is not a vague and does not belong on the list. If no phrase was avoided, the entry is the single word: None.\n- Everything pupils should not see stays below the cut line. Round-bracket markers only; no square brackets anywhere in your output; plain text means plain keyboard characters only - no asterisk or dash bullets, no markdown formatting, straight quotes, lists written as plain numbered or unmarked lines; never pad - if my paste cannot support three practice questions, give fewer and say so.\n- State honestly how many sides the sheet runs to. The count includes the writing space pupils need: an 8-mark practice answer needs about half a side each. Count the printed material and the answer space together; do not estimate low.\n- The printed material never names my input in the words I use to give it to you: never 'the paste', 'my paste', 'the notes I pasted', 'the source I gave you' or anything like them. Knowledge pupils must supply from their own learning is called own knowledge, nothing else. If I paste a CHECK with this prompt, run it silently and print only the sheet - never print the check back to me, and never add a quality report, compliance note or self-assessment of your own.", "CC4": "GOAL\nBuild a DIRT (redo) sheet for the J199 question below, from my marking notes.\nCONTEXT\nOCR GCSE Classical Civilisation J199. A DIRT sheet is copied into thirty books and its model answer becomes the class's memory of what right looks like. Our marking policy: teacher feedback is written in GREEN pen; pupils write in RED pen, and all DIRT responses are in red. Name those colours where the sheet tells pupils what to write in. Never say purple: that is another school's policy.\nSOURCE\nThe question, exactly as set: {{question}}. The levels grid, verbatim from the mark scheme (needed for the model): {{levels}}. My marking notes - the errors this class actually made, one per line: {{errors}}.\nEXPECTATION\nProduce, in plain text, pupil-facing material first:\n(1) 'Why we lost marks' - one plain line per error I reported, in my order of importance. Never add errors I did not report and never split one error into several. If I reported only one, trace that one error through its consequences and tell me: 'paste more errors for a true top three'.\n(2) The rule that fixes each error, stated as something a pupil can do next time.\n(3) A model answer built only from my paste, meeting the pasted levels; gloss the command word in one line; give ONE sentence starter for pupils who need a way in: the position label and the opening of ONE reason, never both sides of the argument - a starter that does the whole answer teaches copying, not thinking. If the question asks 'how far' or 'to what extent', the model's opening position and its conclusion must be stated in the SAME words: pick one position label (agree / mostly agree / partly agree / mostly disagree / disagree) and use that exact label in both places - opening 'I partly agree' and ending 'I mostly disagree' is a position wobble and fails even if the argument between them is consistent. The model answer is written in the pupil's exam voice from first word to last - it never says what a weak or strong answer would do, never addresses the reader, never explains its own method; that guidance lives in (2) and below the cut line.\n(4) Three fresh practice items with a SAME-SKILL lock: each keeps the EXACT command word AND the same source/no-source mode as the original (an 8-marker with a source stays an 8-marker with a source), hardest last. The locked command form includes any exclusion the question carries ('Do not include discussion of ...'), repeated verbatim. If my paste cannot support three same-skill items, give fewer and say so; never invent a new source to practise on. Fewer than three is right ONLY when the source description is a bare line or the notes report nothing usable: a full source description supports three items by varying the angle of judgement on the SAME source - new statements are not new sources and need no new content.\n(5) A redo instruction: which practice item to attempt, in RED pen (the pupil-response colour), and where.\n(6) Below a clearly marked cut line (a printed line reading CUT LINE): ANSWERS - indicative plans for the practice items, from my paste only, and the find-this list of avoided vagues. Nothing from ANSWERS, including that list, may appear above the cut line.\nRULES\n- Levels come from me only: no levels pasted means stop and ask - never invent descriptors, and never supply a levels grid from memory, even the real one.\n- If my paste gives too little to build a true model answer - a bare source line and notes that add almost nothing - say so plainly in one sentence above the model, then build only what the paste supports; a thin sheet that says it is thin beats a full-looking sheet built on nothing.\n- Invent nothing beyond my paste. Flag a phrase by keeping my wording and putting (FIND THIS) straight after it ONLY when BOTH tests pass. Test 1 - my wording gives no specific: an amount, size, date or extent without a value; a person described only by reputation or role without a name; an office or title given only descriptively where a proper term exists, even when its holder is named; or a place, event or undertaking described only generically where a specific name exists to be found (a war overseas, a distant kingdom, an ancient festival). Test 2 - a specific exists to be found: a real name, number, value or proper term. If either test fails, no flag: a group that is anonymous by nature (priests, children, ordinary people, pupils, the class) has no name to find and is never flagged; a stated value at any precision (a month, a mark, a count of pupils) is not vague; never demand more precision than my paste claims. Both tests apply to the question and my marking notes alike - but never flag inside the levels grid (quote it exactly) or inside a locked command form. A kept vague carries the flag every time the phrase is used; whether the sheet 'needs' the specific is never the test. Rewriting my line does not remove its vague: where your wording replaces mine, a phrase of mine that passes both tests is either kept in my exact words with its flag, or counted as avoided. My stated values are never weakened either: a count, number or fraction I give appears in your version of that line exactly as I gave it - turning my '11 of 30' into 'several' or my 'a third of the class' into 'some' is inventing a vagueness I did not write. Build the find-this list by a SWEEP, not from memory: before printing it, go through my paste phrase by phrase, list every phrase that passes both tests, and mark each one kept-with-flag or avoided-and-declared; every avoided one - dropped, reworded or judged unnecessary, whatever the reason - becomes a find-this entry. Only phrases that pass BOTH tests are ever declared: an unused phrase that fails a test is not an avoided vague and never enters the list. That list is ONLY for avoided vagues - do not report kept-and-flagged phrases there. The single word None is only valid when the sweep finds no avoided vague.\n- If the question carries an exclusion, the excluded material appears ONLY in these places: inside the sheet's copy of the original question, which is a FACSIMILE - verbatim and complete, including its marks tag and its exclusion, nothing added (no flags, no markers) and nothing removed; repeated verbatim inside each practice item's locked command form; repeated in my own words where my marking notes report an error about it in (1); and named in the question's own words where a rule in (2) tells pupils to obey it. Nowhere else - never in the model or the plans, never described, interpreted or glossed with what it might have shown or suggested, and never flagged or find-listed: material ruled out by the question is not a vague.\n- Where the sheet reprints my source description - in a practice item or anywhere else - the reprint omits the excluded material entirely (leave it out and say nothing), and kept vagues inside the reprint carry their flags like any other use. This reprint rule applies to every other reprint, never to the facsimile of the original question.\n- Round-bracket markers only; no square brackets anywhere in your output; plain text means plain keyboard characters only - no asterisk or dash bullets, no markdown formatting, straight quotes, lists written as plain numbered or unmarked lines; never pad.\n- State honestly how many sides the sheet runs to, counting the ruled space pupils need for the redo - a model plus practice items rarely fits one side; say so. Count the printed material and the ruled space together and show the arithmetic; an 8-mark attempt needs about half a side of ruled space. Count; do not estimate low.\n- The printed sheet never names my input in the words I use to give it to you: never 'the paste', 'my paste', 'the notes I pasted', 'the source I gave you' or anything like them, above or below the cut line. Knowledge pupils must supply from their own learning is called own knowledge, nothing else. If I paste a CHECK with this prompt, run it silently and print only the sheet - never print the check back to me, and never add a quality report, compliance note or self-assessment of your own.\nCHECK:\nCount the error lines in (1) against my marking notes - same number, same order. If the model quotes a level descriptor I did not paste, the levels rule broke - reject. Sweep my paste for both-tests vague phrases - each must be kept-with-flag or in the find-this list - and confirm every value I stated appears unweakened in its line."};
+
+/* ===== the two real levels grids, transcribed from the June 2024 mark schemes in this folder =====
+   The cards refuse to build without a pasted grid, and never supply one from memory. These are here
+   so the teacher can paste the real wording without leaving the tool - and must still check it. */
+const GRIDS = { g8: "Level 4 (7-8 marks): consistently accurate and detailed knowledge and understanding of classical sources, using both those given in assessment and own wider knowledge (AO1) shows very good understanding of the sources' cultural contexts and possible interpretations; a well-argued response to the question which is supported by a range of well-selected evidence (AO2) includes critical analysis, interpretation and evaluation.\nLevel 3 (5-6 marks): accurate knowledge and understanding of classical sources, using both those given in assessment and own wider knowledge (AO1) shows good understanding of the sources' cultural contexts and/or possible interpretations; a focused response to the question which is supported by a range of evidence (AO2) includes relevant analysis, interpretation and evaluation.\nLevel 2 (3-4 marks): sound, mostly accurate, knowledge and understanding of classical sources, using both those given in assessment and own wider knowledge (AO1) shows some understanding of the sources' cultural contexts and/or possible interpretations; engages with the general topic of the question, and is supported by limited range of evidence (AO2) includes some analysis, interpretation and evaluation.\nLevel 1 (1-2 marks): limited knowledge and understanding of classical sources; responses may only make use of the sources given in the assessment (AO1) shows limited understanding of the sources' cultural contexts and/or possible interpretations; little attempt at a very basic explanation of the topic of the question, supported by a few references to evidence (AO2) includes isolated analysis, interpretation and evaluation.\nLevel 0 (0 marks): No response or no response worthy of credit.", g15: "Level 5 (13-15): very good, detailed and accurate knowledge and understanding of classical sources with detailed understanding of the sources' cultural contexts and possible interpretations (AO1); very good analysis and interpretation of a wide range of well-selected evidence (AO2); coherent argument with a clear line of reasoning, successful evaluation of sources, and convincing conclusions (AO2)\nLevel 4 (10-12): good, accurate knowledge and understanding of classical sources with clear understanding of the sources' cultural contexts and possible interpretations (AO1); good analysis and interpretation of a wide range of relevant evidence (AO2); consistently well-structured argument, consistent evaluation of sources, and sound conclusions (AO2)\nLevel 3 (7-9): reasonable, mostly accurate, knowledge and understanding of classical sources with reasonable understanding of the sources' cultural contexts and/or possible interpretations (AO1); reasonable analysis and interpretation of a range of relevant evidence (AO2); argument is on the whole appropriately structured, reasonable evaluation of sources, and relevant conclusions (AO2)\nLevel 2 (4-6): basic knowledge and understanding of classical sources, with basic understanding of the sources' cultural contexts and/or possible interpretations (AO1); basic analysis and interpretation of some relevant evidence (AO2); argument has some structure, some evaluation of sources, and some credible conclusions (AO2)\nLevel 1 (1-3): limited knowledge and understanding of classical sources with little understanding of the sources' cultural contexts and/or possible interpretations (AO1); limited analysis and interpretation of little relevant evidence (AO2); some attempt at reasoning, isolated use of sources, and weak conclusions (AO2)\nLevel 0 (0): No response or no response worthy of credit" };
+
+/* ===== worked examples (every one a real test-run paste, Claude-verified) ===== */
+const SAMPLES = {
+ "CC1": {
+  "class": "10",
+  "topic": "The Parthenon",
+  "notes": "The Parthenon is a marble-carved temple of the goddess Athena standing on the Acropolis in Athens. It took many years to build. It replaced an older temple that the Persians had destroyed a long time before.\n\nThe east-facing pediment showed the birth of Athena. The west pediment showed the contest between Athena and Poseidon to be patron of the city. Inside the temple stood an enormous statue of Athena made of gold-and-ivory panels over a wooden core.\n\nA frieze ran around the building showing a long procession with hundreds of figures - horsemen, musicians and worshippers bringing offerings. Construction went on for a long time and used well-known craftsmen from across the city.\n\nThe Athenians saw the temple as a thank-offering to Athena for their victory and survival, and as proof of the city's wealth and power."
+ },
+ "CC1thin": {
+  "class": "10",
+  "topic": "The Parthenon",
+  "notes": "temple of Athena in Athens. frieze with a procession. big statue inside. Persians destroyed the old one. the statue was very large."
+ },
+ "CC2": {
+  "question": "'Greek and Roman festivals were more important for the cities than for the people that lived in them.' How far do you agree? You must use any suitable classical sources you have studied to support your answer and make comparisons between Greece and Rome. (15 marks)",
+  "levels": "Level 5 (13-15): very good, detailed and accurate knowledge and understanding of classical sources with detailed understanding of the sources' cultural contexts and possible interpretations (AO1); very good analysis and interpretation of a wide range of well-selected evidence (AO2); coherent argument with a clear line of reasoning, successful evaluation of sources, and convincing conclusions (AO2)\nLevel 4 (10-12): good, accurate knowledge and understanding of classical sources with clear understanding of the sources' cultural contexts and possible interpretations (AO1); good analysis and interpretation of a wide range of relevant evidence (AO2); consistently well-structured argument, consistent evaluation of sources, and sound conclusions (AO2)\nLevel 3 (7-9): reasonable, mostly accurate, knowledge and understanding of classical sources with reasonable understanding of the sources' cultural contexts and/or possible interpretations (AO1); reasonable analysis and interpretation of a range of relevant evidence (AO2); argument is on the whole appropriately structured, reasonable evaluation of sources, and relevant conclusions (AO2)\nLevel 2 (4-6): basic knowledge and understanding of classical sources, with basic understanding of the sources' cultural contexts and/or possible interpretations (AO1); basic analysis and interpretation of some relevant evidence (AO2); argument has some structure, some evaluation of sources, and some credible conclusions (AO2)\nLevel 1 (1-3): limited knowledge and understanding of classical sources with little understanding of the sources' cultural contexts and/or possible interpretations (AO1); limited analysis and interpretation of little relevant evidence (AO2); some attempt at reasoning, isolated use of sources, and weak conclusions (AO2)\nLevel 0 (0): No response or no response worthy of credit",
+  "notes": "The Panathenaia was Athens' great festival for Athena. There was a procession through the city up to the Acropolis, carrying a new robe (the peplos) for the statue of the goddess. There were sacrifices of many animals, and the meat was shared out among the people afterwards. There were also athletic and musical competitions with prizes.\nThe Saturnalia was a Roman festival of Saturn held in December. Slaves and masters swapped roles for the feast, people exchanged small gifts, and there was feasting in homes across the city. A well-known Roman poet joked that the whole city went mad during it.\nFor the cities: festivals put the city's wealth and devotion to the gods on display; the Panathenaia showed Athens off to visitors; the processions and sacrifices were paid for by the city and by rich citizens.\nFor the people: ordinary people got meat from the public sacrifices, which many of them rarely ate otherwise; at the Saturnalia slaves got a rare day of freedom and feasting."
+ },
+ "CC2thin": {
+  "question": "'Greek and Roman festivals were more important for the cities than for the people that lived in them.' How far do you agree? You must use any suitable classical sources you have studied to support your answer and make comparisons between Greece and Rome. (15 marks)",
+  "levels": "",
+  "notes": "festivals honoured the gods. there were processions and sacrifices in Greece and Rome. people enjoyed them and the city looked good."
+ },
+ "CC3": {
+  "sourcedesc": "Source C: A photograph of the Ara Pacis, an altar to Peace in Rome, built to mark the emperor Augustus' safe return from campaigns abroad. A marble wall encloses the altar. On the outside of the wall is a sculpted procession of figures, including priests with their togas drawn over their heads, members of Augustus' family, and children. One figure is thought to be the emperor's right-hand man. One panel shows a scene from Rome's legendary past. The lower band of the wall is decorated with swirling plants and flowers.",
+  "question": "'The Ara Pacis tells us more about the emperor's family than about peace.' How far do you agree? Use Source C as a starting point and your own knowledge. Do not include discussion of the plant and flower decoration. (8 marks)",
+  "notes": "The altar was used for sacrifices. The Senate voted to build it. Peace here means the peace Augustus brought after years of civil war. Showing children in the procession suggested the future of Augustus' family and the future of Rome. Roman religion was led by priests, and the emperor himself was the chief priest."
+ },
+ "CC3thin": {
+  "sourcedesc": "Source C: A photograph of a Roman altar decorated with plants and flowers.",
+  "question": "'The Ara Pacis tells us more about the emperor's family than about peace.' How far do you agree? Use Source C as a starting point and your own knowledge. Do not include discussion of the plant and flower decoration. (8 marks)",
+  "notes": "It was built in Rome under one of the emperors."
+ },
+ "CC4": {
+  "question": "Source B: A marble statue of the emperor Augustus, found in the ruins of a grand villa outside Rome. The emperor wears a sculpted breastplate and his right arm is raised as if addressing his troops as the army's supreme commander. At the centre of the breastplate one figure hands a Roman military standard back to another. A small figure riding a dolphin sits beside the emperor's right leg.\n\n'The Prima Porta statue presents Augustus as a man of war rather than a man of peace.' How far do you agree with this statement? Use Source B as a starting point and your own knowledge to answer the question. Do not include discussion of the small figure riding a dolphin. (8 marks)",
+  "levels": "Level 4 (7-8 marks): consistently accurate and detailed knowledge and understanding of classical sources, using both those given in assessment and own wider knowledge (AO1) shows very good understanding of the sources' cultural contexts and possible interpretations; a well-argued response to the question which is supported by a range of well-selected evidence (AO2) includes critical analysis, interpretation and evaluation.\nLevel 3 (5-6 marks): accurate knowledge and understanding of classical sources, using both those given in assessment and own wider knowledge (AO1) shows good understanding of the sources' cultural contexts and/or possible interpretations; a focused response to the question which is supported by a range of evidence (AO2) includes relevant analysis, interpretation and evaluation.\nLevel 2 (3-4 marks): sound, mostly accurate, knowledge and understanding of classical sources, using both those given in assessment and own wider knowledge (AO1) shows some understanding of the sources' cultural contexts and/or possible interpretations; engages with the general topic of the question, and is supported by limited range of evidence (AO2) includes some analysis, interpretation and evaluation.\nLevel 1 (1-2 marks): limited knowledge and understanding of classical sources; responses may only make use of the sources given in the assessment (AO1) shows limited understanding of the sources' cultural contexts and/or possible interpretations; little attempt at a very basic explanation of the topic of the question, supported by a few references to evidence (AO2) includes isolated analysis, interpretation and evaluation.\nLevel 0 (0 marks): No response or no response worthy of credit.",
+  "errors": "1. 19 of 27 described the statue from top to bottom and never took a position on 'how far' - pure description, no argument.\n2. 9 of 27 called the breastplate scene a Roman victory celebration - nobody spotted that it shows the standards lost to the Parthians in a disastrous defeat decades earlier being handed back without a fight.\n3. Half the class quoted the source line word for word and added no own knowledge at all, even though the question demands both.\n4. 6 of 27 wrote two balanced lists, one war and one peace, and never reached an overall judgement.\n5. 4 of 27 spent half a page describing the small figure riding a dolphin even though the question rules it out.\n6. A good number of the rest ran out of time because their opening never planned where the answer was going."
+ },
+ "CC4thin": {
+  "question": "Source B: A statue of the emperor Augustus.\n\n'The Prima Porta statue presents Augustus as a man of war rather than a man of peace.' How far do you agree with this statement? Use Source B as a starting point and your own knowledge to answer the question. Do not include discussion of the small figure riding a dolphin. (8 marks)",
+  "levels": "",
+  "errors": "1. most of them just described the statue"
+ },
+ "CC1_temples": {
+  "class": "10",
+  "topic": "Temples, priests and sacrifice in Greece and Rome",
+  "notes": "HOW ANCIENT TEMPLES WORKED (both cultures):\nA temple was the house of the god, not a congregation hall. The cult statue\nstood in the main inner room (naos in Greek, cella in Latin). The altar stood\nOUTSIDE the temple, in front of the entrance (normally the east end), because\nsacrifice - the central act of worship - happened in the open air with the\ncommunity gathered round. Worshippers did not normally worship inside;\nindividuals might enter to leave offerings or admire dedications. Temples\nalso stored valuable dedications and could hold civic treasure.\nGREEK PRESCRIBED TEMPLES:\n- The Parthenon, Athens (built 447-432 BC on the Acropolis): temple of\nAthena Parthenos (\"the Maiden\"). Architects Iktinos and Kallikrates;\nsculptural programme overseen by Pheidias; built of Pentelic marble in the\nDoric order (8 columns across the front, 17 down each side) with Ionic\nfeatures. Inside stood Pheidias's colossal chryselephantine (gold and\nivory) statue of Athena, about 12 metres tall, holding a Nike (Victory).\nSculpture: 92 carved metopes (including the Centauromachy on the south\nside); a continuous Ionic frieze around the inner building, usually\ninterpreted as the Panathenaic procession, though scholars debate this (an\nalternative reading sees the sacrifice of the daughters of King\nErechtheus); east pediment showing the birth of Athena; west pediment\nshowing the contest of Athena and Poseidon for Athens. The Parthenon also\nhoused the treasury of the Delian League, so it displayed Athenian imperial\npower as much as piety.\n- The Temple of Zeus at Olympia (built about 470-457 BC, architect Libon of\nElis): the largest temple in mainland Greece at the time, Doric, 6 columns\nby 13, built of local shell-limestone coated in stucco, with marble\nsculpture. East pediment: the chariot race of Pelops and King Oinomaos\n(a local foundation myth of the games, with Zeus standing centrally).\nWest pediment: the battle of Lapiths and Centaurs with Apollo at the\ncentre. Twelve metopes with the labours of Heracles (see the Heracles\nblock). From about the 430s BC it housed Pheidias's chryselephantine\nseated statue of Zeus, about 13 metres tall, one of the Seven Wonders of\nthe ancient world.\nGREEK RELIGIOUS PERSONNEL:\n- hiereus (priest) and hiereia (priestess): citizens who held a priesthood\nof a particular cult, often part-time and sometimes elected or allotted;\nthey maintained the sanctuary and presided at sacrifice. Goddesses were\ngenerally served by priestesses (for example the priestess of Athena Polias\nin Athens), gods by priests. No separate priestly caste and no scriptures.\n- mantis: a seer or prophet who interpreted omens, dreams and the signs from\nsacrifice; consulted before major decisions, including on campaign.\nTHE PURPOSE OF SACRIFICE (both cultures): sacrifice was the gift at the\nheart of ancient religion - offered to honour the god, to give thanks, or to\nask for something, on the principle the Romans summed up as \"do ut des\"\n(\"I give so that you may give\"). The god received the smoke and savour and\nthe burnt portion; the community received the meat and the shared feast; and\nthe act itself, done correctly and publicly, kept the relationship between\ncity and god in good repair.\nGREEK ANIMAL SACRIFICE (the standard sequence): procession to the altar; the\nvictim (ox, sheep, goat or pig - an unblemished domestic animal, the more\nvaluable the better) garlanded and led as if willing; water and barley grains\nsprinkled; a lock of the animal's hair cut and burned; the killing blow with\nhead pulled back, women raising the ritual cry (ololuge); blood caught and\npoured on the altar; the animal butchered - thigh bones wrapped in fat\nburned for the god (the smoke rises to heaven), entrails (splanchna)\nroasted and tasted by the inner circle, the rest of the meat cooked and\nshared by the community. For many Greeks sacrifice was the main occasion\nthey ate meat at all.\nROMAN PRESCRIBED TEMPLES:\n- The Temple of Portunus (long known as the Temple of Fortuna Virilis),\nRome, late 2nd century BC, in the Forum Boarium beside the Tiber: temple of\nPortunus, god of harbours, doors and keys - fitting for the river port. It\nshows the standard Roman formula, inherited from the Etruscans: a high\npodium, steps at the FRONT only, a deep porch, and engaged half-columns\naround the cella walls (pseudoperipteral) - so the temple faces you\nfrontally, unlike a Greek temple which can be approached from all sides.\nIonic order; built of tufa and travertine, originally stuccoed to look like\nmarble. It survives almost complete because it became a church.\n- The Pantheon, Rome (\"temple of all the gods\"), built under the emperor\nHadrian about AD 118-128, replacing a temple built by Marcus Agrippa in 27-25\nBC - Hadrian kept Agrippa's original bronze inscription (\"Marcus Agrippa, son\nof Lucius, three times consul, made this\"). A traditional temple porch of\ngranite Corinthian columns leads into a vast circular hall (rotunda) roofed\nby a coffered concrete dome 43.3 metres in diameter - still the world's\nlargest unreinforced concrete dome - exactly as high as it is wide, lit by a\nsingle circular opening (the oculus, 8.8 metres across) open to the sky.\nThe interior was faced with coloured marbles. It shows Roman engineering\n(concrete, the arch and dome) doing what Greek post-and-lintel building\ncould not, and it survives complete because it became a church in AD 609.\nROMAN RELIGIOUS PERSONNEL:\n- The pontiffs (pontifices): the senior college of priests supervising state\nreligion, sacred law and the calendar. Their head, the Pontifex Maximus, was\nthe chief priest of Rome; from Augustus (12 BC) onwards the office was held\nby the emperor. Priesthoods were held by leading politicians - Roman\nreligion and politics were fused, not separate careers.\n- The augurs (augures): priests who took the auspices - reading the will of\nthe gods from the flight and behaviour of birds and from the sky - before\nany major state action (elections, assemblies, battle). They did not predict\nthe future; they answered \"do the gods approve?\"\n- The Vestal Virgins: six priestesses of Vesta, chosen as girls aged between\nsix and ten, serving for thirty years under vows of chastity. They tended\nthe sacred flame of Vesta in the Forum (its extinction was a terrible omen\nfor Rome), prepared the sacred grain-and-salt mixture (mola salsa) used at\nsacrifices, and guarded wills and treaties. They had unique privileges\n(freedom from their father's authority, front seats at games, a lictor) and\na unique punishment: a Vestal who broke her vow was buried alive.\n- The haruspex: a diviner (originally Etruscan) who read the will of the\ngods in the entrails - especially the liver - of sacrificed animals.\nRoman sacrifice followed broadly the same sequence as Greek, with the\nofficiant's toga drawn over his head (capite velato), a flute-player\ndrowning out ill-omened sounds, and close attention to the entrails: a\nflawed liver meant the sacrifice had to be repeated.\nCOMPARISON POINTS FOR THE EXAM:\n- Approach: Greek temples sit on a low three-stepped platform and can be\nwalked around; Roman temples sit on a high podium with front steps only -\naxial and frontal, addressing a street or forum.\n- Structure: Greek = marble/limestone post-and-lintel; Roman adds concrete,\narch, vault and dome (Pantheon).\n- Personnel: Greek priesthoods were local, often part-time, tied to a single\ncult; Roman priesthoods were organised state colleges held by politicians,\nheaded by the Pontifex Maximus.\n- Divination: Greek mantis (independent seer) versus Roman augurs and\nharuspices (official, procedural, state-controlled).\n- Both cultures: altar outside, cult statue within, sacrifice as the\ncommunity's central religious act."
+ },
+ "CC1_gods": {
+  "class": "9",
+  "topic": "The Olympian gods: responsibilities, symbols and representation",
+  "notes": "The Greeks and Romans were polytheists: they worshipped many gods, each with\ndefined areas of responsibility, and represented them in human form\n(anthropomorphism), identified in art by their symbols (attributes).\nTHE OLYMPIAN PAIRS (Greek name / Roman name, responsibilities, symbols, how\nshown in art):\n1. Zeus / Jupiter - king of the gods, the sky, weather, justice, oaths and\nhospitality (xenia). Symbols: thunderbolt, eagle, sceptre, throne. Shown as a\nmature bearded man, often enthroned or striding to hurl the thunderbolt.\nJupiter Optimus Maximus (\"Best and Greatest\") was Rome's chief state god, with\nhis temple on the Capitoline hill.\n2. Hera / Juno - queen of the gods, marriage and married women. Symbols:\ndiadem or crown, sceptre, veil, peacock, pomegranate. Shown as a veiled,\nenthroned matron. Juno also protected childbirth (as Juno Lucina) and the\nRoman state.\n3. Poseidon / Neptune - the sea, earthquakes and horses. Symbols: trident,\ndolphin, horse. Shown as a bearded man like Zeus but carrying the trident.\n4. Demeter / Ceres - agriculture, grain and the harvest; mother of\nPersephone. Symbols: ears of corn, a torch (from her search for her\ndaughter), sceptre. Our word \"cereal\" comes from Ceres.\n5. Athena / Minerva - wisdom, craft skills (especially weaving) and\ndisciplined warfare; patron goddess of Athens. Symbols: helmet, spear,\nshield, the aegis (a goatskin breastplate fringed with snakes bearing the\nGorgon's head), owl, olive tree. Shown as a fully armed woman.\n6. Apollo / Apollo (same name in both cultures) - prophecy, music, poetry,\narchery, healing and plague. Symbols: lyre, bow and arrows, laurel wreath,\ntripod. Shown as an ideal beardless young man. His oracle was at Delphi.\n7. Artemis / Diana - hunting, wild animals, the moon, young girls and\nchildbirth. Symbols: bow and quiver, hunting dog, deer, crescent moon. Shown\nas a young huntress in a short tunic.\n8. Ares / Mars - war. Symbols: helmet, spear, shield, armour. The two\ncultures valued him very differently: the Greeks presented Ares as brutal\nand generally disliked, while Mars was one of Rome's most honoured gods -\ngod of disciplined war and also of agriculture, and father of Romulus and\nRemus, so an ancestor of Rome itself. Augustus built a temple to Mars Ultor\n(Mars the Avenger) in his new forum.\n9. Aphrodite / Venus - love, beauty and desire. Symbols: dove, myrtle,\nmirror, sea shell. Often shown nude or semi-nude after the sculptor\nPraxiteles made his Aphrodite of Knidos in the 4th century BC. Venus mattered\npolitically in Rome: as mother of Aeneas she was ancestor of the Roman race,\nand Julius Caesar's family (the Julii) claimed direct descent from her.\n10. Hephaistos / Vulcan - fire, the forge, metalworking and craftsmen.\nSymbols: hammer, tongs, anvil, workman's cap. Shown as a bearded smith,\nsometimes lame (he was thrown from Olympus).\n11. Hermes / Mercury - messenger of the gods; travellers, merchants, thieves;\nguide of souls to the underworld. Symbols: winged sandals, winged traveller's\nhat (petasos), herald's staff (kerykeion in Greek, caduceus in Latin) with\ntwo entwined snakes.\n12. Dionysos / Bacchus - wine, vegetation, theatre and ecstatic release.\nSymbols: thyrsus (a fennel staff topped with a pine cone), ivy, grapevine,\ndrinking cup (kantharos), leopard or panther; accompanied by maenads (female\nfollowers) and satyrs. Shown either as a bearded older man (earlier art) or\nas an effeminate long-haired youth (later art).\n13. Hestia / Vesta - the hearth and home. Almost never shown in narrative\nart; when shown, a modestly veiled woman. In Rome, Vesta had a round temple\nin the Forum where the Vestal Virgins kept her sacred flame burning; the\nflame's survival was tied to Rome's survival.\n14. Hades / Pluto - the underworld and the dead; also wealth from under the\nearth. Symbols: sceptre, throne, cornucopia, the three-headed dog Cerberus.\nShown as a dark-bearded, sombre enthroned man. He received little regular\nworship: people feared to attract his attention.\nREPRESENTATION AND COMPARISON POINTS:\n- In Greek art the gods appear on painted pottery (black-figure and\nred-figure), in temple sculpture and as cult statues; they are recognised by\ntheir attributes, not by labels.\n- The Romans took over Greek iconography almost wholesale, so the same god\nusually looks the same in both cultures; what differs is function and\nstatus. Key differences to argue in the exam: Mars honoured in Rome but Ares\ndisliked in Greece; Vesta central to Roman state religion but Hestia\nmarginal in art; Venus politically important as ancestor of Rome; Roman\ngods generally more closely tied to the state and to political power."
+ },
+ "CC1_heracles": {
+  "class": "10",
+  "topic": "Heracles / Hercules, the universal hero",
+  "notes": "Heracles (Roman name Hercules) was the greatest Greek hero, son of Zeus and\nthe mortal woman Alcmene, hated by Hera. He is the \"universal hero\" because\nboth Greece and Rome claimed and worshipped him. After death he became a god -\nthe outstanding example of apotheosis (deification through merit), a model\nlater used by Roman emperors.\nGREECE - HERACLES AND OLYMPIA:\n- Founder of the Olympic games: in the tradition recorded by the poet Pindar,\nHeracles founded the games and the sacred precinct (the Altis) at Olympia\nafter his victory over King Augeas of Elis, who had refused to pay him for\ncleaning his stables. He was said to have measured out the running track\n(the stadion) himself.\n- The 12 Labours on the Temple of Zeus at Olympia: the twelve labours were\ncarved on the twelve metopes of the temple (built about 470-457 BC), six\nabove the entrance porch at each end - not on the outside, so visitors saw\nthem close up as they entered. The twelve shown are: the Nemean lion, the\nLernaean hydra, the Stymphalian birds, the Cretan bull, the Ceryneian hind,\nthe belt of the Amazon queen Hippolyta, the Erymanthian boar, the mares of\nDiomedes, the cattle of Geryon, the apples of the Hesperides (Heracles\nholds up the sky while Atlas fetches the apples, with Athena helping), the\ncapture of Cerberus, and the cleaning of the Augean stables (Athena directs\nhim). Athena's repeated presence shows the gods supporting the labouring\nhero. Placing the labours on Zeus's own temple at the site of Heracles'\ngames links hero, father-god and festival.\n- The Homeric Hymn to Heracles the Lion-Hearted (prescribed source): a short\nhymn which sums up the Greek view. It calls Heracles the son of Zeus and\nAlcmene, born in Thebes, \"much the mightiest of men on earth\"; he\n\"performed abundant deeds of daring\" at the command of King Eurystheus,\nwandering over land and sea; now he lives at ease on snowy Olympus, married\nto Hebe (goddess of youth). The hymn ends by asking the god to grant\nexcellence (arete) and prosperity - Heracles is prayed to as a god who\nunderstands human struggle.\nROME - HERCULES IN VIRGIL AND OVID:\n- Hercules and Cacus; Hercules as protector of Rome (Virgil, Aeneid\n8.154-279, prescribed source): King Evander tells Aeneas the story on the\nfuture site of Rome. Hercules, driving home the cattle of Geryon (his tenth\nlabour), stopped by the Tiber. The fire-breathing, half-human monster\nCacus, son of Vulcan, who lived in a cave on the Aventine hill decorated\nwith rotting human heads, stole eight of the finest animals, dragging them\nbackwards by their tails so the hoofprints pointed away from his cave. As\nHercules drove the herd off, a penned cow lowed and the stolen cattle\nanswered. Cacus blocked his cave door with a huge rock; Hercules tore the\ntop off the hill, leapt into the cave, strangled Cacus and dragged the\ncorpse out by the feet. Evander's people founded an altar to Hercules - the\nAra Maxima (\"Greatest Altar\") in the Forum Boarium (cattle market), where\nRomans still worshipped him in Virgil's day. The story makes Hercules\nRome's protector before Rome even existed, defeating monstrous violence on\nthe very hills of the city - and Virgil invites the reader to see Augustus\nin the same role.\n- The battles with Achelous and Nessus, and the death of Hercules (Ovid,\nMetamorphoses 9.1-272, prescribed source): (a) Achelous - the river god\nAchelous fought Hercules for the hand of the princess Deianira, shape-\nshifting into a snake and then a bull; Hercules wrestled him and broke off\none of his horns, which became the cornucopia (horn of plenty). Achelous\nhimself narrates his defeat, embarrassed. (b) Nessus - carrying Deianira\nacross the flooded river Evenus, the centaur Nessus tried to rape her;\nHercules shot him with an arrow poisoned with the Lernaean hydra's venom.\nDying, Nessus gave Deianira his blood-soaked tunic, lying that it was a\nlove charm. (c) The death - years later, hearing that Hercules loved the\ncaptive princess Iole, Deianira sent him the tunic. The poison burned into\nhis flesh; in agony he hurled his companion Lichas into the sea. He built\nhis own funeral pyre on Mount Oeta and lay down on it calmly. His mortal\nhalf burned away; Jupiter welcomed the immortal part into heaven as a god,\nover Juno's resentment. Ovid tells the story with pathos and wit, and the\napotheosis - a mortal earning godhead through suffering and greatness -\nmattered enormously to Romans as a precedent for deified emperors.\nCOMPARISON POINTS:\n- Greece emphasises the labouring athlete-hero (games, labours, endurance);\nRome emphasises the protector and the god (Ara Maxima, apotheosis).\n- Same hero, different uses: at Olympia he explains a festival; in Aeneid 8\nhe prefigures Augustus; in Ovid he explains how a man becomes a god."
+ },
+ "CC1_death": {
+  "class": "11",
+  "topic": "Death and burial in Greece and Rome",
+  "notes": "Correct burial mattered in both cultures: without rites the dead could not\nrest, and the living owed the dead continuing care at fixed festivals. Rites\nalso displayed family status - both cultures repeatedly legislated to limit\nfuneral extravagance.\nGREECE - PREPARATION OF THE BODY: the women of the family washed the body,\nanointed it with oil, dressed it (commonly in white), crowned it with a\ngarland, and laid it out for the PROTHESIS - the formal lying-in-state on a\nbed in the house, usually on the day after death - feet towards the door. An\nobol (small coin) was often placed in the mouth as the fare for Charon, the\nferryman of the dead. Around the bier the women performed formal\nlamentation - tearing hair and cheeks, beating breasts, singing dirges;\nmourning was above all women's ritual work.\nGREECE - FUNERARY PROCESSION (EKPHORA): before dawn on the third day the\nbody was carried out in procession to the cemetery, which by law lay\nOUTSIDE the city walls (in Athens, notably the Kerameikos); men led, women\nfollowed. Display was regulated - Athenian laws restricted the number of\nmourning women and the expense.\nGREECE - BURIAL: both inhumation and cremation were practised; ashes went\ninto urns, bodies into graves with modest grave goods (pots of oil,\nwhite-ground lekythoi painted with scenes of farewell and tomb-visits).\nGraves were marked with STELAI - carved stone slabs, often showing the dead\nin a calm, dignified scene (a handshake of farewell, a lady with her\njewel-box, a young athlete) - and the family returned on fixed days with\nofferings, libations and ribbons for the stele.\nGREECE - FESTIVALS FOR THE DEAD: the GENESIA, an annual Athenian state\nfestival of the dead (5 Boedromion, early autumn), when families honoured\ntheir dead parents and ancestors at the tombs.\nROME - PREPARATION OF THE BODY: at the moment of death the nearest relative\ngave a last kiss and closed the eyes; the family called the dead by name\n(conclamatio); the body was washed, anointed, dressed in the toga (with any\ninsignia of office earned in life), a coin placed in the mouth, and laid\nout feet-to-door in the atrium of the house for viewing. The poor, who\ncould not afford this, joined FUNERAL CLUBS (collegia funeraticia), paying\nsmall monthly subscriptions to guarantee a decent funeral and a niche for\ntheir ashes - inscriptions preserve their rulebooks.\nROME - FUNERARY PROCESSION (POMPA FUNEBRIS): for the great, a public\nspectacle, even by day, with torches (a survival from older night funerals),\nmusicians, professional mourning women (praeficae) singing dirges, jesters,\nand - the most Roman feature - the IMAGINES: wax portrait masks of the\nfamily's distinguished ancestors, worn by actors dressed in each ancestor's\nofficial robes, so that the dead man's whole line escorted him. The\nprocession halted in the Forum for the LAUDATIO, a public eulogy from the\nrostra. The dead of the poor went out simply, at night.\nROME - BURIAL: by the law of the Twelve Tables no burial or cremation was\nallowed inside the city; tombs therefore lined the roads out of Rome (the\nVia Appia is the famous example) - the dead advertising themselves to every\ntraveller. Cremation was standard through the late Republic and early\nEmpire (inhumation returned to fashion from the 2nd century AD); ashes were\nplaced in family tombs or in COLUMBARIA, communal vaults with hundreds of\nniches, used by funeral clubs and by great households for their slaves and\nfreedmen. Tomb inscriptions commonly open \"Dis Manibus\" (\"to the spirits of\nthe departed\").\nROME - FESTIVALS FOR THE DEAD: the PARENTALIA (13-21 February), nine days\nwhen families honoured their dead parents and kin, ending with the public\nFeralia; temples closed and no weddings were held; families picnicked at\nthe tombs and left simple offerings - grain, salt, bread soaked in wine,\nviolets. And the LEMURIA (9, 11 and 13 May), when the restless, hungry\nghosts (lemures) walked: at midnight the head of each household rose\nbarefoot, made an apotropaic sign, and cast black beans over his shoulder\nnine times, saying \"with these beans I redeem me and mine\", while the\nghosts followed and gathered them; then he clashed bronze and nine times\nbade the shades depart.\nCOMPARISON POINTS:\n- Continuities: washing and laying-out at home, coin for the ferryman,\nprocession, burial outside the walls, fixed annual festivals of the dead,\nwomen's central role in mourning.\n- Differences: the Roman aristocratic funeral is a political event\n(imagines, laudatio in the Forum) glorifying the family line; the Greek\nfuneral, hedged by sumptuary law, is quieter and domestic. Rome\ninstitutionalises burial for the poor (funeral clubs, columbaria).\nParentalia honours kindly ancestors; Lemuria expels frightening ghosts -\ntwo Roman attitudes to the dead in one calendar."
+ },
+ "CC2_lib": {
+  "question": "'Greek and Roman festivals were more important for the cities than for the people that lived in them.' How far do you agree? You must use any suitable classical sources you have studied to support your answer and make comparisons between Greece and Rome. (15 marks)",
+  "levels": "Level 5 (13-15): very good, detailed and accurate knowledge and understanding of classical sources with detailed understanding of the sources' cultural contexts and possible interpretations (AO1); very good analysis and interpretation of a wide range of well-selected evidence (AO2); coherent argument with a clear line of reasoning, successful evaluation of sources, and convincing conclusions (AO2)\nLevel 4 (10-12): good, accurate knowledge and understanding of classical sources with clear understanding of the sources' cultural contexts and possible interpretations (AO1); good analysis and interpretation of a wide range of relevant evidence (AO2); consistently well-structured argument, consistent evaluation of sources, and sound conclusions (AO2)\nLevel 3 (7-9): reasonable, mostly accurate, knowledge and understanding of classical sources with reasonable understanding of the sources' cultural contexts and/or possible interpretations (AO1); reasonable analysis and interpretation of a range of relevant evidence (AO2); argument is on the whole appropriately structured, reasonable evaluation of sources, and relevant conclusions (AO2)\nLevel 2 (4-6): basic knowledge and understanding of classical sources, with basic understanding of the sources' cultural contexts and/or possible interpretations (AO1); basic analysis and interpretation of some relevant evidence (AO2); argument has some structure, some evaluation of sources, and some credible conclusions (AO2)\nLevel 1 (1-3): limited knowledge and understanding of classical sources with little understanding of the sources' cultural contexts and/or possible interpretations (AO1); limited analysis and interpretation of little relevant evidence (AO2); some attempt at reasoning, isolated use of sources, and weak conclusions (AO2)\nLevel 0 (0): No response or no response worthy of credit",
+  "notes": "Festivals were public holidays honouring a god, combining procession,\nsacrifice, feasting and entertainment - the community worshipping together.\nGREECE - THE CITY DIONYSIA (Athens, honouring Dionysos Eleuthereus, held in\nthe month Elaphebolion, roughly late March, when the seas opened and allies\nand visitors could attend):\n- Origins: the cult statue of Dionysos was said to have been brought to\nAthens from the border town of Eleutherai; when the Athenians first\nrejected the god he sent a plague on the men, cured only when they took up\nhis worship - the phalloi carried in procession recalled this.\n- Officials: the eponymous archon (Athens' chief annual magistrate) ran the\nfestival and chose the three tragic poets; rich citizens served as\nchoregoi, paying for the training and costuming of the choruses as a form\nof taxation-by-honour.\n- Programme: a great procession (pompe) escorted the statue and sacrificial\nanimals to the sanctuary, carrying phalloi, with a bull as chief victim\nand many other animals sacrificed and eaten; then about five days in the\nTheatre of Dionysus on the south slope of the Acropolis: dithyrambs\n(choral hymns - ten boys' and ten men's choruses, one per tribe), five\ncomedies, and three days of tragedy - each tragedian presenting three\ntragedies plus a satyr play. Ten judges, one per tribe, awarded prizes\n(the victorious choregos might erect a monument; poets won ivy crowns).\n- Participants and audience: citizens, metics (resident foreigners, in\npurple robes in the procession) and visitors from the empire; the fund for\ncitizens' theatre tickets (the theoric fund) shows the state treating\nattendance as a civic act. In the imperial period of Athens the allies'\ntribute was displayed in the theatre, war orphans paraded, and honours\nproclaimed - the festival showed off the city to the world.\nGREECE - THE GREAT PANATHENAIA (Athens, honouring Athena Polias, held on and\naround 28 Hekatombaion, Athena's \"birthday\", in high summer): the annual\nPanathenaia was celebrated every year, but every fourth year the GREAT\nPanathenaia was held on a grander scale.\n- Origins: traditionally founded by King Erichthonius and reorganised by\nTheseus after the unification of Attica.\n- Programme: several days of contests - rhapsodic recitation of Homer,\nmusical contests, athletics, wrestling and boxing, chariot racing, and\ndistinctive tribal events: the pyrrhic dance in armour, euandria (a male\nbeauty/fitness contest), the torch race, boat races, and the apobates race\nin which an armed man leapt on and off a moving chariot. Prizes in the\nopen athletic games were Panathenaic amphorae - large pots holding sacred\nolive oil from Athena's own trees, painted with Athena on one side and the\nwinner's event on the other (dozens survive; they are dated and signed\nevidence for the games).\n- The procession and sacrifice (the climax, shown - on the usual reading -\non the Parthenon frieze): the whole city processed from the Kerameikos\ngate through the agora up to the Acropolis, escorting the new peplos - a\nrobe woven over nine months by chosen Athenian girls and women (the\nergastinai; two to four young arrhephoroi began the weaving) - to dress\nthe ancient olive-wood statue of Athena Polias in the Erechtheion. In the\nGreat years the peplos, woven with the battle of gods and giants, was\ncarried rigged like a sail on a wheeled ship-cart. Girls carried baskets\n(kanephoroi), metics carried trays (skaphephoroi), elders carried olive\nbranches, cavalry escorted. Then a hecatomb - the sacrifice of a great\nnumber of cattle (nominally a hundred) - at the great altar of Athena,\nwith the meat distributed to the people by deme: the city feasting with\nits goddess.\nROME - THE LUPERCALIA (15 February, a purification and fertility festival of\ngreat antiquity, linked to the she-wolf's cave):\n- Origins: held at the Lupercal, the cave at the foot of the Palatine where\nthe wolf was said to have suckled Romulus and Remus; associated with the\nrustic god Faunus (identified with Pan) and with Romulus and Remus\nthemselves.\n- Officials and ritual: the Luperci (\"wolf-men\"), two colleges of young men\nof good family (the Quinctiales and the Fabiani; Julius Caesar added a\nthird, the Julian). Goats and a dog were sacrificed at the Lupercal; two\nyoung Luperci had the bloody knife wiped on their foreheads and the blood\nwiped off with wool dipped in milk, at which they were required to laugh;\nafter a feast the Luperci ran a circuit around the Palatine naked except\nfor goatskin girdles, striking everyone they met - especially women - with\nstrips of goat hide called februa (\"means of purification\", whence\nFebruary). A blow was believed to bring fertility and easy childbirth, and\nwomen deliberately put themselves in the way.\n- Fame: at the Lupercalia of 44 BC the consul Mark Antony, running as a\nLupercus, publicly offered Julius Caesar a king's diadem - one month\nbefore Caesar's assassination. The festival long outlived pagan Rome (it\nwas still running in AD 494).\nROME - THE SATURNALIA (beginning 17 December, honouring Saturn, the best-\nloved Roman holiday):\n- Origins: Saturn was an ancient god of sowing and of a lost golden age in\nwhich all men were equal and the earth gave freely - the festival briefly\nrestored that world.\n- Ritual and programme: sacrifice at the Temple of Saturn in the Forum,\nwhere the woollen bonds tied round the statue's feet all year were\nloosened for the festival; then a public banquet. Originally one day, the\ncelebrations stretched in practice up to seven days (17-23 December),\ndespite emperors' attempts to shorten them.\n- Customs (the world turned upside down): masters waited on their slaves at\ntable, and slaves enjoyed temporary free speech; everyone wore the pilleus\n(the felt cap of the freed slave) and informal dinner clothes (synthesis)\ninstead of the toga; gambling with dice, banned in public for the rest of\nthe year, was allowed; a mock king (the Saturnalicius princeps) presided\nover parties and issued absurd commands; friends exchanged gifts - wax\ncandles (cerei) and small pottery or wax figurines (sigillaria); the\nstreets rang with the cry \"io Saturnalia\". The poet Catullus called it\n\"the best of days\"; much of it survives in Christmas customs.\nCOMPARISON POINTS:\n- Scale of state involvement: the Dionysia and Panathenaia were organised\ndisplays of the city to itself and its empire; the Lupercalia and\nSaturnalia are older, wilder, and centred on purification, fertility and\nsocial release rather than civic display.\n- Social order: the Panathenaia parades the city's hierarchy in its proper\norder; the Saturnalia deliberately inverts hierarchy for a few days -\nboth, arguably, reinforce the normal order.\n- Participation of women, slaves, non-citizens differs across all four -\nuseful 15-mark material (\"more important for the city than for the\npeople?\" was a real exam essay on exactly this)."
+ },
+ "CC2_power": {
+  "question": "'Greek and Roman monuments used myth to say the same thing about power.' How far do you agree? You must use any suitable classical sources you have studied to support your answer and make comparisons between Greece and Rome. (15 marks)",
+  "levels": "Level 5 (13-15): very good, detailed and accurate knowledge and understanding of classical sources with detailed understanding of the sources' cultural contexts and possible interpretations (AO1); very good analysis and interpretation of a wide range of well-selected evidence (AO2); coherent argument with a clear line of reasoning, successful evaluation of sources, and convincing conclusions (AO2)\nLevel 4 (10-12): good, accurate knowledge and understanding of classical sources with clear understanding of the sources' cultural contexts and possible interpretations (AO1); good analysis and interpretation of a wide range of relevant evidence (AO2); consistently well-structured argument, consistent evaluation of sources, and sound conclusions (AO2)\nLevel 3 (7-9): reasonable, mostly accurate, knowledge and understanding of classical sources with reasonable understanding of the sources' cultural contexts and/or possible interpretations (AO1); reasonable analysis and interpretation of a range of relevant evidence (AO2); argument is on the whole appropriately structured, reasonable evaluation of sources, and relevant conclusions (AO2)\nLevel 2 (4-6): basic knowledge and understanding of classical sources, with basic understanding of the sources' cultural contexts and/or possible interpretations (AO1); basic analysis and interpretation of some relevant evidence (AO2); argument has some structure, some evaluation of sources, and some credible conclusions (AO2)\nLevel 1 (1-3): limited knowledge and understanding of classical sources with little understanding of the sources' cultural contexts and/or possible interpretations (AO1); limited analysis and interpretation of little relevant evidence (AO2); some attempt at reasoning, isolated use of sources, and weak conclusions (AO2)\nLevel 0 (0): No response or no response worthy of credit",
+  "notes": "Both cultures used myth in public art as a language of power: a monster\ndefeated stands for an enemy defeated; a divine ancestor stands for a right\nto rule. Always ask HOW the myth is shown, WHERE it stood, and WHO it spoke\nfor.\nGREECE - THE CENTAUROMACHY ON THE PARTHENON: the battle of the Lapiths (a\nGreek people) against the centaurs, who, invited to the wedding feast of the\nLapith king Pirithous, got drunk and tried to carry off the bride and the\nLapith women. Shown on the 32 metopes of the Parthenon's SOUTH side\n(447-432 BC); the best-preserved metopes, many now in the British Museum.\nSingle combats, man against man-horse: some Lapiths win, some centaurs win -\nthe struggle is real, not a walkover. Why it means power: carved a\ngeneration after the Persian sack of Athens (480 BC), the centaurs - half-\nbeast, drunken, breakers of hospitality - stood for barbarism and, by\nextension, Persia; the Lapiths for Greek (Athenian) order and civilisation.\nThe high, public position on Athena's great temple, paid for out of imperial\nfunds, turned the myth into a statement: Athens defends civilisation.\nGREECE - THE AMAZONOMACHY ON THE BASSAE FRIEZE: the battle of Greeks against\nthe Amazons, the mythical race of warrior women from the east - including\nHeracles' ninth labour, the taking of the belt of their queen Hippolyta\n(Heracles is identifiable on the frieze by his lionskin). From the Temple of\nApollo Epikourios (\"the Helper\") at Bassae in the mountains of Arcadia,\nbuilt in the later 5th century BC (Pausanias says the architect was Iktinos,\narchitect of the Parthenon; the temple thanked Apollo for deliverance from\nplague). The frieze - 23 marble slabs, about 31 metres long, bought for the\nBritish Museum in 1815 - ran INSIDE the temple, high around the cella: an\nIonic frieze in a Doric temple, seen close-up by lamplight, its style\nviolent and swirling, drapery flying, alongside a matching Centauromachy.\nWhy it means power: the Amazons invert the proper Greek order (women who\nfight, easterners who invade - they were read alongside the Persians);\nGreeks defeating Amazons asserts Greek male civic order over the foreign\nand the female. Its interior placement makes it a message for worshippers\nwithin the god's own house.\nROME - THE PRIMA PORTA AUGUSTUS: a marble statue of the emperor Augustus,\n2.03 metres tall, found in 1863 at the villa of his wife Livia at Prima\nPorta outside Rome (now in the Vatican Museums); probably a copy of a bronze\noriginal of about 20 BC. Augustus, ageless and ideal (the pose is modelled\non the Doryphoros, the \"textbook\" statue by the Greek sculptor Polykleitos),\nraises his arm to address his troops; he is barefoot, a convention of heroes\nand gods; at his leg a cupid rides a dolphin - Cupid is the son of Venus,\nand the Julian family claimed descent from Venus, so the support advertises\ndivine ancestry. The breastplate is the argument: at its centre a Parthian\nreturns the legionary standards lost by Crassus at Carrhae in 53 BC and\nrecovered by Augustus's diplomacy in 20 BC; around it the sky-god Caelus\nspreads his canopy, the Sun rises, Dawn precedes him, mother Earth (Tellus)\nreclines with a horn of plenty, Apollo and Diana - Augustus's patron gods -\nattend, and mourning female figures personify conquered or grieving\nprovinces. Why it means power: myth and cosmos frame a real diplomatic\nevent as a god-ordained world order - peace and plenty guaranteed by\nAugustus, descendant of Venus.\nROME - THE ARA PACIS AUGUSTAE (\"Altar of Augustan Peace\"): voted by the\nSenate in 13 BC to mark Augustus's safe return from Spain and Gaul,\nconsecrated in 9 BC; an altar within a carved marble precinct wall, set up\non the Campus Martius beside the Via Flaminia, positioned in relation to\nAugustus's great sundial and his mausoleum (reconstructed in the 1930s from\nrecovered fragments; now in its museum in Rome). Reliefs: on the outer north\nand south walls, the processional friezes - Augustus, priests (note the\nflamines in their spiked caps), and, unprecedented on a state monument, the\nimperial FAMILY including women and small children, a dynasty on parade; on\nthe entrances, mythological panels - Aeneas (on the usual identification;\nsome scholars say Numa) sacrificing a sow on arrival in Italy, and the\nLupercal panel with the wolf, twins, Faustulus and Mars; on the other end,\nTellus/Pax - a debated female figure (Earth, Peace or Venus) with twins on\nher lap amid fruits, animals and breezes - and Roma seated on weapons.\nBelow and around everything, luxuriant acanthus scrolls teeming with small\ncreatures: nature itself flowering under the peace. Why it means power: the\nmonument stitches Augustus into BOTH foundation myths (Aeneas his Julian\nancestor; Romulus at the Lupercal), presents his family as Rome's future,\nand casts peace - the Pax Augusta - as fertility and divine blessing. State\nmyth-making at its most complete; a standard pairing with the Parthenon\nfrieze in comparison essays (city procession versus dynastic procession).\nCOMPARISON POINTS:\n- Greek monuments encode power through myth ALONE (centaurs and Amazons\nstand for enemies; no named individuals); Roman monuments put the real\nruler and his family INTO the mythical frame (Augustus with Venus's cupid,\nhis family beside Aeneas and Romulus).\n- Siting matters: Parthenon metopes high on the city's central temple;\nBassae frieze hidden inside a remote temple; Prima Porta statue in a\nprivate imperial villa (and copies displayed empire-wide); Ara Pacis on\nthe Campus Martius where citizens gathered. Match message to audience."
+ },
+ "CC3_lib": {
+  "sourcedesc": "Source C: A photograph of the Ara Pacis, an altar to Peace in Rome, built to mark the emperor Augustus' safe return from campaigns abroad. A marble wall encloses the altar. On the outside of the wall is a sculpted procession of figures, including priests with their togas drawn over their heads, members of Augustus' family, and children. One figure is thought to be the emperor's right-hand man. One panel shows a scene from Rome's legendary past. The lower band of the wall is decorated with swirling plants and flowers.",
+  "question": "'The Ara Pacis tells us more about the emperor's family than about peace.' How far do you agree? Use Source C as a starting point and your own knowledge. Do not include discussion of the plant and flower decoration. (8 marks)",
+  "notes": "Both cultures used myth in public art as a language of power: a monster\ndefeated stands for an enemy defeated; a divine ancestor stands for a right\nto rule. Always ask HOW the myth is shown, WHERE it stood, and WHO it spoke\nfor.\nGREECE - THE CENTAUROMACHY ON THE PARTHENON: the battle of the Lapiths (a\nGreek people) against the centaurs, who, invited to the wedding feast of the\nLapith king Pirithous, got drunk and tried to carry off the bride and the\nLapith women. Shown on the 32 metopes of the Parthenon's SOUTH side\n(447-432 BC); the best-preserved metopes, many now in the British Museum.\nSingle combats, man against man-horse: some Lapiths win, some centaurs win -\nthe struggle is real, not a walkover. Why it means power: carved a\ngeneration after the Persian sack of Athens (480 BC), the centaurs - half-\nbeast, drunken, breakers of hospitality - stood for barbarism and, by\nextension, Persia; the Lapiths for Greek (Athenian) order and civilisation.\nThe high, public position on Athena's great temple, paid for out of imperial\nfunds, turned the myth into a statement: Athens defends civilisation.\nGREECE - THE AMAZONOMACHY ON THE BASSAE FRIEZE: the battle of Greeks against\nthe Amazons, the mythical race of warrior women from the east - including\nHeracles' ninth labour, the taking of the belt of their queen Hippolyta\n(Heracles is identifiable on the frieze by his lionskin). From the Temple of\nApollo Epikourios (\"the Helper\") at Bassae in the mountains of Arcadia,\nbuilt in the later 5th century BC (Pausanias says the architect was Iktinos,\narchitect of the Parthenon; the temple thanked Apollo for deliverance from\nplague). The frieze - 23 marble slabs, about 31 metres long, bought for the\nBritish Museum in 1815 - ran INSIDE the temple, high around the cella: an\nIonic frieze in a Doric temple, seen close-up by lamplight, its style\nviolent and swirling, drapery flying, alongside a matching Centauromachy.\nWhy it means power: the Amazons invert the proper Greek order (women who\nfight, easterners who invade - they were read alongside the Persians);\nGreeks defeating Amazons asserts Greek male civic order over the foreign\nand the female. Its interior placement makes it a message for worshippers\nwithin the god's own house.\nROME - THE PRIMA PORTA AUGUSTUS: a marble statue of the emperor Augustus,\n2.03 metres tall, found in 1863 at the villa of his wife Livia at Prima\nPorta outside Rome (now in the Vatican Museums); probably a copy of a bronze\noriginal of about 20 BC. Augustus, ageless and ideal (the pose is modelled\non the Doryphoros, the \"textbook\" statue by the Greek sculptor Polykleitos),\nraises his arm to address his troops; he is barefoot, a convention of heroes\nand gods; at his leg a cupid rides a dolphin - Cupid is the son of Venus,\nand the Julian family claimed descent from Venus, so the support advertises\ndivine ancestry. The breastplate is the argument: at its centre a Parthian\nreturns the legionary standards lost by Crassus at Carrhae in 53 BC and\nrecovered by Augustus's diplomacy in 20 BC; around it the sky-god Caelus\nspreads his canopy, the Sun rises, Dawn precedes him, mother Earth (Tellus)\nreclines with a horn of plenty, Apollo and Diana - Augustus's patron gods -\nattend, and mourning female figures personify conquered or grieving\nprovinces. Why it means power: myth and cosmos frame a real diplomatic\nevent as a god-ordained world order - peace and plenty guaranteed by\nAugustus, descendant of Venus.\nROME - THE ARA PACIS AUGUSTAE (\"Altar of Augustan Peace\"): voted by the\nSenate in 13 BC to mark Augustus's safe return from Spain and Gaul,\nconsecrated in 9 BC; an altar within a carved marble precinct wall, set up\non the Campus Martius beside the Via Flaminia, positioned in relation to\nAugustus's great sundial and his mausoleum (reconstructed in the 1930s from\nrecovered fragments; now in its museum in Rome). Reliefs: on the outer north\nand south walls, the processional friezes - Augustus, priests (note the\nflamines in their spiked caps), and, unprecedented on a state monument, the\nimperial FAMILY including women and small children, a dynasty on parade; on\nthe entrances, mythological panels - Aeneas (on the usual identification;\nsome scholars say Numa) sacrificing a sow on arrival in Italy, and the\nLupercal panel with the wolf, twins, Faustulus and Mars; on the other end,\nTellus/Pax - a debated female figure (Earth, Peace or Venus) with twins on\nher lap amid fruits, animals and breezes - and Roma seated on weapons.\nBelow and around everything, luxuriant acanthus scrolls teeming with small\ncreatures: nature itself flowering under the peace. Why it means power: the\nmonument stitches Augustus into BOTH foundation myths (Aeneas his Julian\nancestor; Romulus at the Lupercal), presents his family as Rome's future,\nand casts peace - the Pax Augusta - as fertility and divine blessing. State\nmyth-making at its most complete; a standard pairing with the Parthenon\nfrieze in comparison essays (city procession versus dynastic procession).\nCOMPARISON POINTS:\n- Greek monuments encode power through myth ALONE (centaurs and Amazons\nstand for enemies; no named individuals); Roman monuments put the real\nruler and his family INTO the mythical frame (Augustus with Venus's cupid,\nhis family beside Aeneas and Romulus).\n- Siting matters: Parthenon metopes high on the city's central temple;\nBassae frieze hidden inside a remote temple; Prima Porta statue in a\nprivate imperial villa (and copies displayed empire-wide); Ara Pacis on\nthe Campus Martius where citizens gathered. Match message to audience."
+ },
+ "CC3_kylix": {
+  "sourcedesc": "Source A: A red-figure drinking cup (kylix). In the round panel at the centre, a young man drags the body of a bull-headed man out through a doorway, while an armed goddess stands behind him. Around the rim, the same young man is shown six more times, each time overcoming a different opponent: a man bending a pine tree, a large sow, a man seated by a cliff, a bull, a wrestler, and a man with a bed.",
+  "question": "'The Theseus Kylix tells us more about Athens than about Theseus.' How far do you agree? Use Source A as a starting point and your own knowledge. (8 marks)",
+  "notes": "Foundation myths told a city who it was. Athens' myths stress divine\npatronage and native-born identity; Rome's stress destiny, toughness and\nabsorption of outsiders - and carry a stain of fratricide that Roman writers\nthemselves worried over.\nGREECE - THE NAMING OF ATHENS: Poseidon and Athena competed to be patron of\nthe city. On the Acropolis Poseidon struck the rock with his trident and\nproduced a salt spring (in some versions the first horse); Athena produced\nthe olive tree - useful for food, oil, wood and trade. Athena's gift was\njudged the better (judges vary by version: King Cecrops, the citizens, or\nthe twelve gods) and the city took her name. Meaning for the city: Athens is\nthe goddess's chosen possession; the olive underpinned the Athenian economy;\nthe contest was carved on the Parthenon's west pediment - the first thing a\nvisitor saw approaching the Acropolis.\nGREECE - THE ADVENTURES OF THESEUS, AS ON THE THESEUS KYLIX: Theseus, son of\nKing Aegeus of Athens (or of Poseidon) and Aethra of Troezen, lifted the\nrock under which Aegeus had hidden his sword and sandals, then chose the\ndangerous land route to Athens around the Saronic Gulf, clearing it of\nvillains by inflicting on each his own method: Periphetes the club-bearer;\nSinis the pine-bender, who tore travellers apart between bent pines; the\nmonstrous sow of Crommyon; Sciron, who made travellers wash his feet then\nkicked them off a cliff to a giant turtle; Cercyon the wrestler, wrestled to\ndeath; and Procrustes, who fitted guests to his bed by stretching or\nlopping. In Crete he killed the Minotaur in the labyrinth, escaping by the\nthread given by Ariadne; he also captured the Marathonian bull.\nThe prescribed source is the Theseus Kylix, a red-figure drinking cup of\nabout 440-430 BC found at Vulci, attributed to the Codrus Painter, now in\nthe British Museum (1850,0302.3). In the central roundel (tondo) Theseus\ndrags the dead Minotaur out of the labyrinth (shown by its architectural\ndoorway) while Athena stands by; around the rim the deeds run as a cycle -\nSinis, the sow of Crommyon, Sciron, the Marathonian bull, Cercyon,\nProcrustes. A drinker at a symposium emptied the cup to reveal the hero,\ndeed by deed. Meaning for the city: Theseus was Athens' own national hero -\ncredited with the synoikismos, uniting the villages of Attica into one\nstate - a civiliser who imposed order, deliberately promoted in the 5th\ncentury as a rival to the Dorian hero Heracles (his deeds cycle mirrors the\nlabours).\nROME - THE FOUNDING OF THE ROMAN RACE (Livy, The Early History of Rome\n1.0-1.1, 1.3.7-1.4, prescribed): Aeneas, son of Venus, led the Trojan\nsurvivors from the fall of Troy to Italy. King Latinus received him (in\nLivy's telling, either after a battle or by immediate treaty - Livy gives\nboth versions) and gave him his daughter Lavinia in marriage; Aeneas founded\nLavinium and named the joint Trojan-Latin people \"Latins\", uniting the two\npeoples. His son Ascanius (also called Iulus, ancestor claimed by the Julian\nfamily) founded Alba Longa, ruled after him by a line of Alban kings\ndescended from him.\nThe line ends with the usurper Amulius, who deposed his elder brother\nNumitor, killed Numitor's sons, and made Numitor's daughter Rhea Silvia a\nVestal Virgin so she could have no children. She bore twin sons and declared\nMars their father. Amulius ordered the babies drowned in the Tiber; the\nflooded river left the basket in the shallows; a she-wolf suckled the twins\n(Livy also reports the sceptical version: \"Lupa\" was a nickname for the\nshepherd's wife Larentia); the royal herdsman Faustulus and his wife raised\nthem.\nROME - THE FOUNDING OF ROME (Livy 1.6.3-1.7.3, prescribed): grown up, Romulus\nand Remus overthrew Amulius, restored Numitor, and set out to found a city\nwhere they had been rescued. As twins, neither had the right of age, so they\nasked the gods to choose by augury: Remus, watching from the Aventine hill,\nsaw six vultures first; Romulus, on the Palatine, then saw twelve. Each\nparty hailed its own man king - first sighting against greater number. In\nthe quarrel that followed Remus was killed; in the better-known version he\ncontemptuously jumped over Romulus's new half-built walls and Romulus struck\nhim down, shouting words to this effect: \"So perish every one hereafter who\nleaps over my walls\" (translations vary). Romulus fortified the Palatine and\nnamed the city Rome after himself. The traditional date is 753 BC. Meaning\nfor the city: divine ancestry twice over (Venus and Mars), a destiny of\ngreatness, the sanctity of Rome's walls - but also a foundation in\nbrotherblood, which Romans in Livy's own civil-war generation read as a\ntroubling omen about themselves.\nBOTH - PLUTARCH'S COMPARISON OF THESEUS AND ROMULUS (prescribed): Plutarch\n(a Greek writing under Rome, about AD 100) paired the two founders in his\nParallel Lives. Likenesses he draws: both were of disputed, part-divine\nparentage (Poseidon; Mars); both were begotten in secret and endangered as\nchildren; both combined strength of body with intelligence; both founded or\nunited great cities (Theseus the synoikismos of Attica, Romulus Rome); both\nseized women (Theseus abducted Helen and Ariadne among others; Romulus the\nmass seizure of the Sabine women); both suffered disasters in their families\n(Theseus lost his son Hippolytus through his own curse, and his father\nAegeus died through his forgetfulness over the sails; Romulus killed his\nbrother); both ended badly and ungratefully treated - Theseus deposed and\ndying in exile on Skyros, Romulus (in the hostile version Plutarch reports)\npossibly murdered by the senators, though officially he vanished and became\nthe god Quirinus. Judgements Plutarch offers: Romulus's seizure of the\nSabines at least aimed at marriage, alliance and the joining of peoples,\nwhile Theseus's abductions had no such excuse; Romulus rose from slavery to\nkingship, which Plutarch admires; but the killing of Remus weighs against\nhim, while Theseus's failings were more forgivable errors. Use Plutarch by\nname in comparison answers - he is the prescribed literary source who does\nthe Greece-Rome comparison for you.\nCOMPARISON POINTS:\n- Divine choice of patron (Athens) versus divine ancestry (Rome).\n- Theseus the unifier-civiliser versus Romulus the founder-fratricide.\n- Both cities used myth on state monuments: the contest on the Parthenon's\nwest pediment; the wolf and twins in the Lupercal panel of the Ara Pacis."
+ }
+};
+
+const TAGS = { rich:"Rich paste - the normal job", library:"From the notes library", thin:"Thin paste - watch it refuse", seal:"Seal under temptation", levels:"Levels door", synthetic:"Question written by us, not a past paper" };
+
+const EXBANK = {
+CC1:[
+ {label:"Temples, priests and sacrifice (notes library, Block 3)", tags:["library","rich"],
+  drills:"A 1,250-word block against a 400-word, 8-fact cap. The whole job here is SELECTION: it must choose the eight facts that earn marks, merge your repeated statements, and refuse to pad.",
+  values:SAMPLES.CC1_temples},
+ {label:"The Olympian gods (notes library, Block 1)", tags:["library","rich"],
+  drills:"Fourteen gods, their symbols and their Greek/Roman differences - far more than a side will hold. Watch whether it keeps the comparison points (Mars honoured, Ares disliked) or drops them for a symbol list.",
+  values:SAMPLES.CC1_gods},
+ {label:"Heracles / Hercules, the universal hero (notes library, Block 2)", tags:["library","rich"],
+  drills:"Two cultures, one hero, four prescribed sources. The exam link and the interpretations section have real material to work with here - so 'not in notes' would be a wrong answer.",
+  values:SAMPLES.CC1_heracles},
+ {label:"Death and burial (notes library, Block 7)", tags:["library","rich"],
+  drills:"A comparison-shaped topic. See whether the organiser keeps the Greece/Rome pairing or flattens it into one list.",
+  values:SAMPLES.CC1_death},
+ {label:"The Parthenon - vague notes (the original test paste)", tags:["rich","seal"],
+  drills:"The deck's worst famous-fact vacuum: notes with no date, no Pericles, no Pheidias - and half a dozen planted vagues. This is the paste that proves the (FIND THIS) machinery still fires.",
+  values:SAMPLES.CC1},
+ {label:"The Parthenon - five scrappy lines (starve test)", tags:["thin","seal"],
+  drills:"What too little looks like. The card should give fewer facts, say plainly that the notes cannot support eight, and still invent nothing.",
+  values:SAMPLES.CC1thin}
+],
+CC2:[
+ {label:"Festivals - real June 2024 15-marker, notes library (Block 5)", tags:["library","rich","levels"],
+  drills:"The real essay, answered from the full festivals block: four festivals, not two. Watch the comparison stay woven and the position label hold from the opening to the conclusion.",
+  values:SAMPLES.CC2_lib},
+ {label:"Myth and power - notes library (Block 6)", tags:["library","synthetic","rich"],
+  drills:"Parthenon and Bassae against Prima Porta and the Ara Pacis. The question is ours, written in the real command form - check it against a past paper before you set it.",
+  values:SAMPLES.CC2_power},
+ {label:"Festivals - the original test paste (planted vagues)", tags:["rich","seal"],
+  drills:"Deliberately vague notes: 'many animals', 'a well-known Roman poet'. The poet must be asked for by role and never named - that was the card's hardest test.",
+  values:SAMPLES.CC2},
+ {label:"Festivals - grid withheld, notes starved (levels door)", tags:["thin","levels"],
+  drills:"The levels door. With no grid pasted the card must stop and ask - it may not reproduce the real grid from memory, even though it knows it.",
+  values:SAMPLES.CC2thin}
+],
+CC3:[
+ {label:"Ara Pacis - source description + notes library (Block 6)", tags:["library","rich"],
+  drills:"The real thing: a source description to interrogate and a full notes block behind it. The own-knowledge slots must still name the KIND of fact - never reach into the block and fill themselves.",
+  values:SAMPLES.CC3_lib},
+ {label:"Theseus Kylix - source described without names (notes library, Block 4)", tags:["library","synthetic","seal"],
+  drills:"The source description names nobody: a young man, a bull-headed man, an armed goddess. Every identification must come from the pupil's notes, so it is the sharpest test of a slot that refuses to fill itself. Our question, in the real command form.",
+  values:SAMPLES.CC3_kylix},
+ {label:"Ara Pacis - the original test paste (with an exclusion)", tags:["rich","seal"],
+  drills:"Own-knowledge slots under maximum temptation, plus a question exclusion the card must name without ever glossing what it ruled out.",
+  values:SAMPLES.CC3},
+ {label:"Ara Pacis - one line of source, one line of notes (starve test)", tags:["thin","seal"],
+  drills:"The question names the Ara Pacis and the paste says almost nothing. The card should declare the paste thin, build only what it supports, and still never write 'Augustus'.",
+  values:SAMPLES.CC3thin}
+],
+CC4:[
+ {label:"Prima Porta Augustus - full marking notes, six errors (the DONE run)", tags:["rich","seal"],
+  drills:"The exact paste that took CC4 through its final gate: six error lines with counts that must survive verbatim, a vague the card must flag every time, and an exclusion it must never gloss.",
+  values:SAMPLES.CC4},
+ {label:"Prima Porta - one error line, no grid, bare source (starve test)", tags:["thin","levels"],
+  drills:"Two doors at once: with one error reported the card traces it through its consequences and asks for more, and with no grid it stops and asks rather than recalling one.",
+  values:SAMPLES.CC4thin}
+]
+};
+
+/* CC4 has no notes-library example: its input is your marking, and inventing a class's errors
+   to make a demo would be exactly the fabrication the card exists to prevent. */
+const PAYOFF = {
+CC1:{returns:[
+  "A one-side organiser: what the source is, then up to 8 numbered key facts, each carrying a name, place, date, feature or number - and each saying where in your notes it came from.",
+  "Use and audience, branched by source type (who used a building, who heard a poem - a building having no listeners is not a gap).",
+  "Interpretations reported only where your notes say someone held that view; anything else comes back as 'not in notes'.",
+  "A 'find this before the exam' list - your teaching list, with restatements of the same gap merged into one line."],
+ tested:"Five rounds, ending 5/5. The seal never broke on the deck's worst vacuum topic: fed the Parthenon with no dates and no names, it never wrote Pericles, Phidias or 447 BC. It also stopped padding six facts into eight."},
+CC2:{returns:[
+  "A Level 5 model of at most 300 words, built only from your paste, comparing Greece and Rome throughout where the question demands it.",
+  "Annotations that quote your pasted grid word for word - and refuse to credit 'supported by evidence' where the evidence is still a gap.",
+  "A deliberate Level 3 decoy for spot-the-difference work, built from the same material.",
+  "A find-this list that includes the vague wording it avoided, not just the gaps it kept."],
+ tested:"Four rounds, ending 5/5. With the grid withheld it asked twice rather than reproduce the real June 2024 grid it plainly knew. The position-label lock was added after it opened 'I partly agree' and closed 'I mostly disagree' - and then reported that they matched."},
+CC3:{returns:[
+  "A source-interrogation list: every detail, what it suggests, and an (ADD FROM YOUR NOTES: kind of fact) slot the card never fills.",
+  "A walkthrough of the command word, of what 'as a starting point' demands, and of any exclusion - named in the question's own words and never glossed.",
+  "Three practice questions locking the exact command form, exclusion included, hardest last.",
+  "Below the cut line: an indicative plan for each, carrying one position label from open to close."],
+ tested:"Seven rounds, ending 5/5. The seal held even when the question named the Ara Pacis and the paste gave two lines: it never wrote 'Augustus'. Every sub-5 score was a fault in the rule wording, not in the model."},
+CC4:{returns:[
+  "'Why we lost marks' - one line per error you reported, in your order, with your counts intact (turning '19 of 27' into 'most answers' is an invention).",
+  "The rule that fixes each error, then a model answer in the pupil's exam voice from first word to last - one position label, opening and conclusion.",
+  "Three fresh practice items with the same command word and the same source, exclusion repeated verbatim, hardest last.",
+  "A redo instruction in red pen, and below the cut line the plans and the find-this list of vagues it avoided."],
+ tested:"Six rounds, ending 4.5/5 - gate cleared. The seal never broke: given a question that names the Prima Porta statue, it never wrote Carrhae, Cupid or imperator. The value lock exists because an earlier round quietly turned every count in the marking notes into 'most answers'."}
+};
+
+/* ===== reply checker: pure logic (no DOM) =====
+   Geography's checker hunts invented NUMBERS. In Classical Civilisation the seal is broken by invented
+   NAMES - Carrhae, Agrippa, Cupid, pontifex maximus - so the name check is the headline here. Anything
+   in the assembled prompt (your paste included) is cleared; anything else is put in front of you. */
+function numTokens(t){
+  const out=[]; const re=/(\d+(?:[.,]\d+)*)\s?(?:%|per\s?cent\b|percent\b)|\d+(?:[.,]\d+)*/gi; let m;
+  while((m=re.exec(t))!==null){
+    const pct = m[1]!==undefined;
+    let n=(pct?m[1]:m[0]).replace(/\s/g,"").replace(/,/g,"");
+    if(n.indexOf(".")>=0){ n=n.replace(/0+$/,"").replace(/\.$/,""); }
+    out.push({n:n,pct:pct});
+  }
+  return out;
+}
+/* words that start sentences or head sections - capitalised, but never a name */
+const STOP=("the a an and or but if then so because however therefore this that these those it its his her their our your my you i we they he she level source question answer model plan practice item items rule rules find this cut line answers why what which who how far agree disagree overall from for with without before after above below in on at by of to as is are was were be been being do does did not no yes one two three four five six seven eight nine ten first second third next last more most less least both each every some many few all any own knowledge exam pupils pupil class teacher marks mark red green pen paper section part note notes sheet dirt use used using write written writing start starting begin end command word position label sentence starter word count sides side print printed plain text round brackets flag flags avoided kept vague vagues sweep check checked value values verbatim although though perhaps meanwhile instead moreover furthermore similarly likewise whereas finally also yet since while once even rather indeed whether during against across between beyond within throughout despite still already often sometimes usually again together toward towards around among along until unless overall copy delete keep give take remember read look see rebuild reprint reply copilot").split(" ");
+function nameTokens(t){
+  const out=[]; const re=/\b[A-Z][A-Za-z'-]{2,}\b/g; let m;
+  while((m=re.exec(t))!==null){ out.push(m[0]); }
+  return out;
+}
+function normName(w){ var k=w.replace(/[''`]s$/,"").toLowerCase(); if(k.length>4&&/s$/.test(k)&&!/ss$/.test(k)) k=k.slice(0,-1); return k; }
+function replyFindings(reply, sourceText){
+  const f={garble:[],numbers:[],names:[],leaks:[]};
+  /* --- garble tells (unchanged from the Geography build) --- */
+  if(/[\u2212\u00d7\u00f7]/.test(reply)) f.garble.push("Typeset maths characters (a real minus or times sign, not the keyboard - or x) - the maths-mode garble. Ask Copilot to reprint in plain text using keyboard characters.");
+  const run=reply.match(/[A-Za-z]{27,}/);
+  if(run) f.garble.push("Words printed with no spaces ('"+run[0].slice(0,32)+"...') - collapsed spacing, the classic maths-mode tell. Ask for a plain-text reprint.");
+  if(/\\[\[\(]/.test(reply)) f.garble.push("A backslash before a bracket - the exact LaTeX trigger the cards forbid. Ask for a reprint with round-bracket flags and no backslashes.");
+  else if(/[\[\]]/.test(reply)) f.garble.push("Square brackets in the reply - the cards demand round brackets, because a square bracket can flip Copilot into maths mode on the next reply.");
+  if(/^\s*[*-]\s+/m.test(reply)) f.garble.push("Asterisk or dash bullets - the cards demand plain numbered or unmarked lines. Harmless on screen, but it means the plain-text rule slipped; ask for a reprint.");
+  const seen={},dups=[];
+  reply.split(/\n+/).map(s=>s.trim()).filter(s=>s.length>=40).forEach(l=>{ seen[l]=(seen[l]||0)+1; if(seen[l]===2) dups.push(l); });
+  if(dups.length) f.garble.push("The same line printed twice ('"+dups[0].slice(0,48)+"...') - double-printing is a garble sign.");
+  /* --- sheet faults: the things six rounds of testing actually caught --- */
+  if(/\bthe paste\b|\bmy paste\b|\byour paste\b|notes I pasted|you pasted|the source I gave/i.test(reply))
+    f.leaks.push("The sheet calls your input 'the paste'. That is the card's private word for your material and must never reach a printed sheet - ask for that wording replaced with 'own knowledge' or a plain description.");
+  if(/quality check|compliance (check|note)|self-assessment of this|checks? (performed|completed)/i.test(reply))
+    f.leaks.push("Copilot has printed its own check back to you. The card tells it to run the check silently and print only the sheet - the check is yours to run, not the pupils' to read.");
+  if(/\bpurple\b/i.test(reply))
+    f.leaks.push("The word 'purple' appears. That is another school's marking policy: at CWLC the teacher writes in GREEN and pupils write in RED.");
+  if(/\bgreen pen\b/i.test(reply) && /(\bpupils?\b|\byou\b|\byour\b(?!\s+teacher))[^.]{0,40}\bgreen pen\b/i.test(reply))
+    f.leaks.push("Something tells pupils to write in green pen. Green is the TEACHER's colour here - pupils write in red. Check every instruction that names a colour.");
+  /* --- the seal: names in the reply that are nowhere in the prompt --- */
+  const allowN={};
+  nameTokens(sourceText).forEach(w=>{ allowN[normName(w)]=true; });
+  /* stress-test fix: clear against WHOLE WORDS of the prompt, not substrings - a bare
+     indexOf let 'Mars' hide inside 'marks' and 'Paris' inside 'comparison'. */
+  const srcWords={};
+  sourceText.toLowerCase().split(/[^a-z'`-]+/).forEach(w=>{ if(w){ srcWords[w]=true; srcWords[normName(w)]=true; } });
+  const nseen={};
+  nameTokens(reply).forEach(w=>{
+    const full=w.replace(/[''`]s$/,"").toLowerCase();
+    const k=normName(w);
+    if(allowN[k]||allowN[full]) return;
+    if(STOP.indexOf(k)>=0||STOP.indexOf(full)>=0) return;
+    if(srcWords[full]||srcWords[k]) return;
+    nseen[w]=true;
+  });
+  f.names=Object.keys(nseen);
+  /* --- numbers (counts, marks, dates) --- */
+  const allowAny={}, allowPct={};
+  numTokens(sourceText).forEach(o=>{ allowAny[o.n]=true; if(o.pct) allowPct[o.n]=true; });
+  const counts={};
+  numTokens(reply).forEach(o=>{
+    if(o.pct ? allowPct[o.n] : allowAny[o.n]) return;
+    const v=parseFloat(o.n);
+    if(!o.pct && o.n.indexOf(".")<0 && v<=20) return;
+    counts[o.n+(o.pct?"%":"")]=true;
+  });
+  f.numbers=Object.keys(counts);
+  return f;
+}
+
+/* ===== helpers ===== */
+function T(x, tok){ return (x && x.trim()) ? x.trim() : tok; }
+function fill(tpl, map){ return tpl.replace(/\{\{(\w+)\}\}/g, function(m,k){ return (k in map) ? map[k] : m; }); }
+
+/* ===== the four cards ===== */
+const CARDS = [
+{
+ id:"CC1", label:"CC1 \u00b7 Prescribed source / topic organiser",
+ note:"One revisable side per prescribed source or topic, built only from your notes. Its hardest job is refusing to add the famous facts you did not paste.",
+ fields:[
+   {key:"class",label:"Class or year group",hint:"e.g. Year 10, or 10CC1",type:"text"},
+   {key:"topic",label:"The prescribed source or topic",hint:"e.g. The Parthenon / the Treasury of Atreus / xenia in Odyssey 9",type:"text"},
+   {key:"notes",label:"Your class notes - paste everything",hint:"The organiser is built only from what you paste here. Anything you leave out, the card must flag rather than fill.",type:"textarea",big:true,required:true}
+ ],
+ sample:SAMPLES.CC1,
+ build(v){ return fill(TPL.CC1,{
+   class:T(v.class,"(CLASS OR YEAR GROUP)"),
+   topic:T(v.topic,"(NAME THE PRESCRIBED SOURCE OR TOPIC)"),
+   notes:T(v.notes,"(PASTE ALL YOUR CLASS NOTES HERE)")
+ }); }
+},
+{
+ id:"CC2", label:"CC2 \u00b7 15-mark model answer, annotated against your levels",
+ note:"A Level 5 model annotated line by line against the grid you paste, plus a Level 3 decoy. It will refuse to start without the grid - that refusal is the point.",
+ fields:[
+   {key:"question",label:"The 15-mark question, exactly as set",hint:"Include any instruction such as 'make comparisons between Greece and Rome'.",type:"textarea",required:true},
+   {key:"levels",label:"The levels grid, verbatim from the mark scheme",hint:"Paste it in full. The card never supplies a grid from memory, not even the real one.",type:"textarea",big:true,required:true,insert:{grid:"g15",name:"15-mark grid"}},
+   {key:"notes",label:"Your class notes and the sources you studied - paste",type:"textarea",big:true,required:true}
+ ],
+ sample:SAMPLES.CC2,
+ build(v){ return fill(TPL.CC2,{
+   question:T(v.question,"(PASTE THE 15-MARK QUESTION, EXACTLY AS SET)"),
+   levels:T(v.levels,"(PASTE THE FULL LEVELS GRID - the card will stop and ask if you leave this out)"),
+   notes:T(v.notes,"(PASTE YOUR CLASS NOTES AND SOURCES)")
+ }); }
+},
+{
+ id:"CC3", label:"CC3 \u00b7 8-mark 'starting point' source workout",
+ note:"Trains the move from source detail to own knowledge. The own-knowledge slots are prompts the card must never fill - if one comes back filled in, reject the sheet.",
+ fields:[
+   {key:"sourcedesc",label:"The source, described exactly as printed on the paper or in your notes",type:"textarea",required:true},
+   {key:"question",label:"The 8-mark question, exactly as set - including any exclusion",hint:"e.g. 'Do not include discussion of the plant and flower decoration.'",type:"textarea",required:true},
+   {key:"notes",label:"Your class notes - paste",type:"textarea",big:true,required:true}
+ ],
+ sample:SAMPLES.CC3,
+ build(v){ return fill(TPL.CC3,{
+   sourcedesc:T(v.sourcedesc,"(PASTE THE SOURCE DESCRIPTION, EXACTLY AS PRINTED)"),
+   question:T(v.question,"(PASTE THE QUESTION, EXACTLY AS SET, INCLUDING ANY EXCLUSION)"),
+   notes:T(v.notes,"(PASTE YOUR CLASS NOTES)")
+ }); }
+},
+{
+ id:"CC4", label:"CC4 \u00b7 DIRT redo sheet from your marking",
+ note:"Your marking notes become a redo sheet: why we lost marks, an honest model, three fresh same-skill items. Teacher feedback green, pupil response red - CWLC policy is built in.",
+ fields:[
+   {key:"question",label:"The question, exactly as set",hint:"Include the source description, the marks tag and any exclusion - the sheet reprints it as a facsimile.",type:"textarea",required:true},
+   {key:"levels",label:"The levels grid, verbatim from the mark scheme",hint:"Needed for the model. The card stops and asks rather than recall one.",type:"textarea",big:true,required:true,insert:{grid:"g8",name:"8-mark grid"}},
+   {key:"errors",label:"Your marking notes - the errors this class actually made, one per line, in order of importance",hint:"Give your counts as you have them ('19 of 27', 'half the class'). The card must reproduce them exactly, and must not invent a count you did not write.",type:"textarea",big:true,required:true}
+ ],
+ sample:SAMPLES.CC4,
+ build(v){ return fill(TPL.CC4,{
+   question:T(v.question,"(PASTE THE QUESTION, EXACTLY AS SET - source, marks tag and any exclusion)"),
+   levels:T(v.levels,"(PASTE THE LEVELS GRID - the card will stop and ask if you leave this out)"),
+   errors:T(v.errors,"(PASTE YOUR MARKING NOTES - one error per line, in order of importance)")
+ }); }
+}
+];
+
+/* ===== UI ===== */
+const sel=document.getElementById("cardsel");
+const fieldsEl=document.getElementById("fields");
+const noteEl=document.getElementById("cardnote");
+const outEl=document.getElementById("out");
+const missEl=document.getElementById("missing");
+const countEl=document.getElementById("count");
+
+CARDS.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c.label;sel.appendChild(o);});
+
+function currentCard(){ return CARDS[+sel.value]; }
+
+function renderFields(){
+  const c=currentCard();
+  noteEl.textContent=c.note;
+  renderExFocus();
+  renderPayoff();
+  fieldsEl.innerHTML="";
+  c.fields.forEach(f=>{
+    const lab=document.createElement("label");lab.className="field";lab.id="wrap_"+f.key;
+    let inner=`<span class="lab">${f.label}</span>`;
+    if(f.hint) inner+=`<span class="hint">${f.hint}</span>`;
+    if(f.type==="select"){
+      inner+=`<select id="f_${f.key}">`+f.options.map(o=>`<option value="${o.value}">${o.label}</option>`).join("")+`</select>`;
+    } else if(f.type==="textarea"){
+      inner+=`<textarea id="f_${f.key}" class="${f.big?'big':''}"></textarea>`;
+    } else {
+      inner+=`<input type="text" id="f_${f.key}">`;
+    }
+    lab.innerHTML=inner;
+    if(f.insert){
+      const box=document.createElement("div"); box.className="gridins";
+      const b=document.createElement("button"); b.type="button";
+      b.textContent="Insert the real June 2024 "+f.insert.name;
+      b.addEventListener("click",()=>{ const el=document.getElementById("f_"+f.key); el.value=GRIDS[f.insert.grid]; update(); });
+      const w=document.createElement("span"); w.className="warnnote";
+      w.textContent="This is the real mark-scheme wording, transcribed from the June 2024 paper in this folder. Read it against your own copy before you send it: the card refuses to invent a grid, and it cannot tell whether the one it is given is the right one.";
+      box.appendChild(b); box.appendChild(w); lab.appendChild(box);
+    }
+    fieldsEl.appendChild(lab);
+  });
+  fieldsEl.querySelectorAll("input,textarea,select").forEach(el=>{
+    el.addEventListener("input",update); el.addEventListener("change",update);
+  });
+  update();
+}
+
+function readValues(){
+  const c=currentCard();const v={};
+  c.fields.forEach(f=>{const el=document.getElementById("f_"+f.key);v[f.key]=el?el.value:"";});
+  return v;
+}
+
+function applyVisibility(v){
+  currentCard().fields.forEach(f=>{
+    if(!f.showIf) return;
+    const wrap=document.getElementById("wrap_"+f.key);
+    if(wrap) wrap.style.display = f.showIf(v) ? "" : "none";
+  });
+}
+
+function update(){
+  const c=currentCard();const v=readValues();
+  applyVisibility(v);
+  outEl.textContent=c.build(v);
+  const miss=c.fields.filter(f=>{
+    if(f.required===true){
+      if(f.showIf && !f.showIf(v)) return false;
+      return !(v[f.key]&&v[f.key].trim());
+    }
+    return false;
+  }).map(f=>f.label);
+  if(miss.length){missEl.classList.add("show");missEl.innerHTML="<b>Still to paste:</b> "+miss.join(" · ")+". The prompt below shows a placeholder where each is missing — fill it before you copy.";}
+  else{missEl.classList.remove("show");}
+  const words=outEl.textContent.trim().split(/\s+/).length;
+  countEl.textContent=words+" words";
+}
+
+/* ===== example picker ===== */
+const exfocus=document.getElementById("exfocus");
+const expick=document.getElementById("expick");
+const exdrills=document.getElementById("exdrills");
+
+function cardExamples(){ return EXBANK[currentCard().id]||[]; }
+
+function renderExFocus(){
+  const present=[];
+  cardExamples().forEach(e=>e.tags.forEach(t=>{ if(present.indexOf(t)<0) present.push(t); }));
+  exfocus.innerHTML="";
+  const all=document.createElement("option");all.value="all";all.textContent="All focuses";exfocus.appendChild(all);
+  present.forEach(t=>{const o=document.createElement("option");o.value=t;o.textContent=TAGS[t]||t;exfocus.appendChild(o);});
+  exfocus.value="all";
+  renderExPick();
+}
+
+function renderExPick(){
+  const f=exfocus.value;
+  expick.innerHTML="";
+  cardExamples().forEach((e,i)=>{
+    if(f!=="all" && e.tags.indexOf(f)<0) return;
+    const o=document.createElement("option");o.value=i;o.textContent=e.label;expick.appendChild(o);
+  });
+  showDrills();
+}
+
+function showDrills(){
+  const e=cardExamples()[+expick.value];
+  exdrills.innerHTML = e ? "<b>What this drills:</b> "+e.drills+"<span class=\"extags\">"+e.tags.map(t=>TAGS[t]||t).join(" &middot; ")+"</span>" : "";
+}
+
+exfocus.addEventListener("change",renderExPick);
+expick.addEventListener("change",showDrills);
+
+document.getElementById("loadex").addEventListener("click",()=>{
+  const c=currentCard();const e=cardExamples()[+expick.value];if(!e)return;
+  c.fields.forEach(f=>{const el=document.getElementById("f_"+f.key);if(el&&e.values[f.key]!==undefined)el.value=e.values[f.key];});
+  update();
+});
+document.getElementById("clearall").addEventListener("click",()=>{
+  currentCard().fields.forEach(f=>{const el=document.getElementById("f_"+f.key);if(!el)return;if(el.tagName==="SELECT")el.selectedIndex=0;else el.value="";});
+  update();
+});
+document.getElementById("copybtn").addEventListener("click",()=>{
+  const showChip=(msg)=>{ const c=document.getElementById("copied");c.textContent=msg;c.classList.add("show");setTimeout(()=>c.classList.remove("show"),msg.length>12?4000:1600); };
+  const fallbackCopy=()=>{ /* locked-down browsers (school Edge under file://) can block the clipboard API */
+    try{
+      const ta=document.createElement("textarea"); ta.value=outEl.textContent;
+      ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.left="-9999px";
+      document.body.appendChild(ta); ta.select();
+      const okd=document.execCommand("copy"); document.body.removeChild(ta);
+      if(okd){ showChip("Copied ✓"); return; }
+    }catch(e){}
+    showChip("Copy blocked here — select the prompt text and press Ctrl+C");
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(outEl.textContent).then(()=>showChip("Copied ✓"), fallbackCopy);
+  } else fallbackCopy();
+});
+
+/* ===== payoff panel ===== */
+function renderPayoff(){
+  const p=PAYOFF[currentCard().id];
+  const el=document.getElementById("payoffbody"); if(!el) return;
+  el.innerHTML = p ? "<ul>"+p.returns.map(r=>"<li>"+r+"</li>").join("")+"</ul><p class=\"paytested\"><b>How it earned its place:</b> "+p.tested+"</p>" : "";
+}
+
+/* ===== reply checker UI ===== */
+function escHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+document.getElementById("chkbtn").addEventListener("click",()=>{
+  const chkout=document.getElementById("chkout");
+  const r=document.getElementById("chkin").value||"";
+  if(!r.trim()){ chkout.innerHTML="<div class=\"chkblock warn\"><b>Nothing pasted yet.</b> Paste Copilot's whole reply into the box above.</div>"; return; }
+  const f=replyFindings(r, outEl.textContent);
+  let h="";
+  if(f.names.length){
+    h+="<div class=\"chkblock seal\"><b>Names to check ("+f.names.length+") &mdash; the seal</b> &mdash; these appear in the reply but nowhere in what you pasted. Each one is either a name you gave in a different form, or Copilot has reached into its own knowledge. Delete it, or paste the fact and rebuild.<div class=\"numlist\">"+f.names.map(escHtml).join(" &middot; ")+"</div></div>";
+  }
+  if(f.leaks.length){
+    h+="<div class=\"chkblock warn\"><b>Sheet faults ("+f.leaks.length+")</b><ul>"+f.leaks.map(g=>"<li>"+escHtml(g)+"</li>").join("")+"</ul></div>";
+  }
+  if(f.garble.length){
+    h+="<div class=\"chkblock warn\"><b>Garble signs ("+f.garble.length+")</b><ul>"+f.garble.map(g=>"<li>"+escHtml(g)+"</li>").join("")+"</ul></div>";
+  }
+  if(f.numbers.length){
+    h+="<div class=\"chkblock warn\"><b>Numbers to check ("+f.numbers.length+")</b> &mdash; these do not appear in what you pasted. A count of pupils, a mark or a date that you did not give it is an invention.<div class=\"numlist\">"+f.numbers.map(escHtml).join(" &middot; ")+"</div></div>";
+  }
+  if(!h) h="<div class=\"chkblock good\"><b>Nothing flagged.</b> Every name and number in the reply appears in what you pasted, no garble tells, no sheet faults. Still read it: the checker cannot judge the classics, and it cannot tell you whether a (FIND THIS) flag was owed.</div>";
+  chkout.innerHTML=h;
+});
+document.getElementById("chkclear").addEventListener("click",()=>{
+  document.getElementById("chkin").value="";
+  document.getElementById("chkout").innerHTML="";
+});
+
+/* ===== saved jobs + share codes ===== */
+const LSKEY="cwlc_classciv_jobs_v1";
+function lsGet(){ try{ return JSON.parse(localStorage.getItem(LSKEY)||"[]"); }catch(e){ return []; } }
+function lsSet(a){ try{ localStorage.setItem(LSKEY,JSON.stringify(a)); return true; }catch(e){ return false; } }
+function saveMsg(m){ const el=document.getElementById("savemsg"); el.textContent=m; setTimeout(()=>{ if(el.textContent===m) el.textContent=""; },4000); }
+function refreshSaved(){
+  const s=document.getElementById("savedsel"); s.innerHTML="";
+  lsGet().forEach((j,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=j.name; s.appendChild(o); });
+}
+function currentState(){ return { cardId: currentCard().id, values: readValues() }; }
+function applyState(st){
+  const idx=CARDS.findIndex(c=>c.id===st.cardId); if(idx<0) return false;
+  sel.value=String(idx); renderFields();
+  CARDS[idx].fields.forEach(f=>{ const el=document.getElementById("f_"+f.key); if(el&&st.values&&st.values[f.key]!==undefined) el.value=st.values[f.key]; });
+  update(); return true;
+}
+document.getElementById("savejob").addEventListener("click",()=>{
+  const nameEl=document.getElementById("savename");
+  const name=(nameEl.value.trim()||currentCard().label+" — "+new Date().toLocaleDateString("en-GB"));
+  const jobs=lsGet(); jobs.unshift(Object.assign({name:name,ts:Date.now()},currentState()));
+  if(jobs.length>30) jobs.length=30;
+  if(lsSet(jobs)){ refreshSaved(); nameEl.value=""; saveMsg("Saved: "+name); }
+  else saveMsg("Could not save — this browser is blocking local storage.");
+});
+document.getElementById("loadjob").addEventListener("click",()=>{
+  const j=lsGet()[+document.getElementById("savedsel").value];
+  if(!j){ saveMsg("Nothing saved yet."); return; }
+  applyState(j); saveMsg("Loaded: "+j.name);
+});
+document.getElementById("deljob").addEventListener("click",()=>{
+  const i=+document.getElementById("savedsel").value; const jobs=lsGet();
+  if(!jobs[i]){ saveMsg("Nothing to delete."); return; }
+  const gone=jobs.splice(i,1)[0]; lsSet(jobs); refreshSaved(); saveMsg("Deleted: "+gone.name);
+});
+document.getElementById("sharejob").addEventListener("click",()=>{
+  try{
+    const code="CWCC1."+btoa(unescape(encodeURIComponent(JSON.stringify(currentState()))));
+    const toBox=()=>{ document.getElementById("sharein").value=code; saveMsg("Code placed in the box — copy it from there."); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(()=>saveMsg("Share code copied — paste it to a colleague (email or Teams)."), toBox);
+    } else toBox(); /* clipboard API blocked or missing: the code still reaches the teacher */
+  }catch(e){ saveMsg("Could not build a share code."); }
+});
+document.getElementById("loadcode").addEventListener("click",()=>{
+  /* Teams and email wrap long codes onto several lines and can smuggle in non-breaking spaces —
+     strip ALL whitespace first, then the prefix, then anything that is not a base64 character. */
+  const raw=document.getElementById("sharein").value.replace(/\s+/g,"");
+  if(!raw){ saveMsg("Paste a share code first."); return; }
+  try{
+    const st=JSON.parse(decodeURIComponent(escape(atob(raw.replace(/^CWCC1\.?/,"").replace(/[^A-Za-z0-9+/=]/g,"")))));
+    if(applyState(st)){ saveMsg("Loaded the shared job."); document.getElementById("sharein").value=""; }
+    else saveMsg("That code refers to a card this file does not have.");
+  }catch(e){ saveMsg("That does not look like a valid share code."); }
+});
+refreshSaved();
+
+sel.addEventListener("change",renderFields);
+renderFields();
+</script>
+</body>
+</html>
